@@ -1,9 +1,47 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using Microsoft.Win32;
 
 class Probe
 {
+    [DllImport("ole32.dll", PreserveSig = false)]
+    static extern void GetRunningObjectTable(int reserved, out IRunningObjectTable table);
+    [DllImport("ole32.dll", PreserveSig = false)]
+    static extern void CreateBindCtx(int reserved, out IBindCtx context);
+
+    // 실행 중인 한글을 새로 만들지 않고 찾는다. 다른 항목에는 문서 경로가 있을 수 있어 이름을 출력하지 않는다.
+    static int ProbeRunningHwp()
+    {
+        IRunningObjectTable table;
+        IBindCtx context;
+        IEnumMoniker items;
+        GetRunningObjectTable(0, out table);
+        CreateBindCtx(0, out context);
+        table.EnumRunning(out items);
+        var item = new IMoniker[1];
+        int found = 0;
+        while (items.Next(1, item, IntPtr.Zero) == 0)
+        {
+            string name;
+            item[0].GetDisplayName(context, null, out name);
+            if (name == null || !name.StartsWith("!HwpObject", StringComparison.OrdinalIgnoreCase)) continue;
+            found++;
+            Console.Write("running " + name + " ");
+            try
+            {
+                object running;
+                Marshal.ThrowExceptionForHR(table.GetObject(item[0], out running));
+                dynamic app = running;
+                int list = 0, para = 0, pos = 0;
+                app.GetPos(ref list, ref para, ref pos);
+                Console.WriteLine("cursor=" + list + "/" + para + "/" + pos);
+            }
+            catch (Exception e) { Console.WriteLine("unverified " + e.GetType().Name); }
+        }
+        return found;
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -39,6 +77,12 @@ class Probe
                     continue;
                 }
                 Console.Write("registered ");
+                if (id == "HWPFrame.HwpObject")
+                {
+                    Console.WriteLine();
+                    if (ProbeRunningHwp() == 0) Console.WriteLine("unverified: no running HwpObject entry");
+                    continue;
+                }
                 dynamic app = Marshal.GetActiveObject(id);
                 Console.Write("version=" + app.Version + " ");
                 switch (id)
@@ -51,11 +95,6 @@ class Probe
                         break;
                     case "PowerPoint.Application":
                         Console.WriteLine("characters=" + app.ActiveWindow.Selection.TextRange.Length);
-                        break;
-                    default:
-                        int list = 0, para = 0, pos = 0;
-                        app.GetPos(ref list, ref para, ref pos);
-                        Console.WriteLine("cursor=" + list + "/" + para + "/" + pos);
                         break;
                 }
             }

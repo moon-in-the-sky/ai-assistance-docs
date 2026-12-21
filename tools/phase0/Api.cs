@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
 
@@ -40,14 +41,24 @@ static class Api
             return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(input);
     }
 
-    static bool Matches(byte[] data)
+    // 코드 블록이나 설명문이 붙은 응답도 내용은 따로 판정한다. jsonOnly는 JSON만 답했는지를 뜻한다.
+    static bool Matches(byte[] data, out bool jsonOnly)
     {
+        jsonOnly = false;
         var reply = Parse<Reply>(data);
         if (reply == null || reply.choices == null || reply.choices.Length == 0) return false;
         var text = reply.choices[0]?.message?.content;
         if (string.IsNullOrWhiteSpace(text)) return false;
-        var sample = Parse<Sample>(Encoding.UTF8.GetBytes(text));
-        return sample != null && sample.date == "2026-04-15" && sample.count == 37;
+        text = text.Trim();
+        int start = text.IndexOf('{'), end = text.LastIndexOf('}');
+        if (start < 0 || end < start) return false;
+        try
+        {
+            var sample = Parse<Sample>(Encoding.UTF8.GetBytes(text.Substring(start, end - start + 1)));
+            jsonOnly = start == 0 && end == text.Length - 1;
+            return sample != null && sample.date == "2026-04-15" && sample.count == 37;
+        }
+        catch (SerializationException) { return false; }
     }
 
     internal static int Run()
@@ -84,13 +95,27 @@ static class Api
                 {
                     Console.WriteLine("HTTP " + (int)response.StatusCode);
                     if (!response.IsSuccessStatusCode) return 1;
-                    bool ok = Matches(response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult());
+                    bool jsonOnly;
+                    bool ok = Matches(response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult(), out jsonOnly);
                     Console.WriteLine("Sample date/count match=" + ok);
+                    Console.WriteLine("JSON only=" + jsonOnly);
                     return ok ? 0 : 1;
                 }
             }
         }
         catch (Exception e) { Console.WriteLine("Unverified " + e.GetType().Name); return 1; }
+    }
+
+    static bool Check(string content, bool match, bool onlyJson)
+    {
+        var data = new Reply { choices = new[] { new Choice { message =
+            new Message { role = "assistant", content = content } } } };
+        using (var buffer = new MemoryStream())
+        {
+            new DataContractJsonSerializer(typeof(Reply)).WriteObject(buffer, data);
+            bool jsonOnly;
+            return Matches(buffer.ToArray(), out jsonOnly) == match && jsonOnly == onlyJson;
+        }
     }
 
     internal static int Test()
@@ -104,11 +129,16 @@ static class Api
         var request = Parse<Request>(Body("sample"));
         if (request.model != "sample" || request.stream || request.messages.Length != 1 ||
             !request.messages[0].content.Contains("장비")) return 1;
-        string json = @"{""choices"":[{""message"":{""content"":""{\""date\"":\""2026-04-15\"",\""count\"":37}""}}]}";
-        if (!Matches(Encoding.UTF8.GetBytes(json)) ||
-            Matches(Encoding.UTF8.GetBytes(json.Replace("37", "38"))) ||
-            Matches(Encoding.UTF8.GetBytes(json.Replace("04-15", "04-16"))) ||
-            Matches(Encoding.UTF8.GetBytes("{\"choices\":[]}"))) return 1;
+        string json = "{\"date\":\"2026-04-15\",\"count\":37}";
+        bool unused;
+        if (!Check(json, true, true) ||
+            !Check("```json\n" + json + "\n```", true, false) ||
+            !Check("답변: " + json, true, false) ||
+            !Check(json.Replace("37", "38"), false, true) ||
+            !Check(json.Replace("04-15", "04-16"), false, true) ||
+            !Check("{날짜와 수량}", false, false) ||
+            !Check("처리할 수 없습니다.", false, false) ||
+            Matches(Encoding.UTF8.GetBytes("{\"choices\":[]}"), out unused)) return 1;
         Console.WriteLine("PASS: endpoint, request and sample responses");
         return 0;
     }
