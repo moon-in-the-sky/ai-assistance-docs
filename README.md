@@ -53,6 +53,23 @@
 3. 적용 전 변경 대상과 내용을 표시한다. 텍스트는 교체·삽입·복사·다시 생성 중 선택한다. 지원하지 않는 혼합 서식은 복사만 제공한다.
 4. 승인 시 원문과 대상이 여전히 같은지 확인한다. 응답 대기 중 문서가 바뀌었거나 연결을 확인할 수 없으면 쓰기를 중단한다.
 
+## 참고 구현에서 채택한 동작
+
+[office-ai-agent](https://github.com/it235/office-ai-agent)의 동작을 검토해 아래 기준을 정했다. VB.NET 소스는 복사하지 않았다. 현재 실행 가능한 범위는 Excel 명령 형식 검사다.
+
+| 근거 | 우리 구현 기준 | 실패 상황 검증 |
+|---|---|---|
+| [선택 정보](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Controls/Models/SelectionInfo.vb#L11-L36) | 요청마다 문서 인스턴스와 창, 위치, 원문을 로컬에 보관한다. Excel 서식 작업은 기존 서식도 비교한다. 경로와 창 식별자는 모델에 보내지 않는다. | 같은 주소를 가진 다른 시트로 전환하거나 대기 중 색을 바꾸면 적용을 중단한다. |
+| [승인 처리](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Agent/Harness/OfficeHarness.Approvals.vb#L73-L92) | 미리보기와 승인 권한을 요청 하나에 묶는다. UI 스레드에서 승인 권한을 먼저 소진한 뒤 대상 확인과 쓰기를 수행한다. 취소하거나 새 요청을 시작하면 이전 권한을 폐기한다. | 적용을 두 번 눌러도 한 번만 쓴다. 취소 후 도착한 응답으로는 쓸 수 없다. |
+| [일부 적용 후 실패](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/PowerPointAi/Runtime/PowerPointOperationExecutor.vb#L86-L96) | 첫 버전은 요청당 명령 하나만 받는다. 속성별 쓰기 도중 오류가 나면 멈추고 완료한 항목과 확인이 필요한 항목을 표시한다. 자동 복구나 재실행은 하지 않는다. | 배경색 변경 후 글자색 쓰기에 실패하면 굵기 변경을 생략하고 현재 상태를 다시 읽는다. |
+| [메시지 구성](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Common/LLMUtil.vb#L50-L74)과 [요청 전송](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Common/LLMUtil.vb#L92-L110) | 호환 API에서 편집 규칙은 system, 요청과 인용 문서는 user 메시지에 둔다. 원본의 키 일부 출력은 제외한다. | 가짜 키와 문서로 인증 실패를 유도하고 로그에 키 일부나 본문이 없는지 확인한다. |
+
+### Excel 첫 행 서식 명령 검증
+
+[JSON Schema](examples/excel-format.schema.json)는 위 예시처럼 선택한 영역의 첫 행에 배경색, 글자색, 굵기 중 하나 이상을 지정하는 명령만 허용한다. 모델이 셀 주소나 승인 여부를 직접 지정할 수 없다. 응답 형식 검사와 별개로 Excel에서 단일 연속 범위인지 확인하고 그 범위 안의 첫 행만 사용한다. 행 전체로 확장하는 EntireRow는 사용하지 않는다.
+
+개발 환경에서 Python과 jsonschema 4.18 이상으로 `python examples/check_format.py`를 실행한다. [검사 코드](examples/check_format.py)는 README 예시와 굵기 해제를 허용하고 잘못된 대상, 매크로, 수식, 중복 작업 등을 거부하는지 확인한다. 사용자 PC에는 Python이 필요하지 않다. C# 연동 시 같은 입력으로 동등성을 확인한다.
+
 ## 구현 순서와 통과 기준
 
 - [ ] **연결 시험** — 두 프로필에서 동일한 예문을 처리하고 인증 오류와 시간 초과 시 문서가 유지된다.
