@@ -53,16 +53,18 @@
 3. 적용 전 변경 대상과 내용을 표시한다. 텍스트는 교체·삽입·복사·다시 생성 중 선택한다. 지원하지 않는 혼합 서식은 복사만 제공한다.
 4. 승인 시 원문과 대상이 여전히 같은지 확인한다. 응답 대기 중 문서가 바뀌었거나 연결을 확인할 수 없으면 쓰기를 중단한다.
 
-## 참고 구현에서 채택한 동작
+## 독립 구현 원칙과 편집 안전 기준
 
-[office-ai-agent](https://github.com/it235/office-ai-agent)의 동작을 검토해 아래 기준을 정했다. VB.NET 소스는 복사하지 않았다. 현재 실행 가능한 범위는 Excel 명령 형식 검사다.
+외부 문서 도우미 프로젝트는 기능 아이디어만 참고한다. 제품 코드는 자체 요구사항과 공식 API 문서를 기준으로 새로 작성한다. 외부 프로젝트의 코드를 복사하거나 다른 언어로 이식하지 않으며 해당 프로젝트의 실행 파일, 라이브러리, 스크립트와 설치 패키지도 사용하지 않는다.
 
-| 근거 | 우리 구현 기준 | 실패 상황 검증 |
+현재 저장소의 Excel 명령 스키마와 검사 예제는 직접 작성했다. 검사에 쓰는 외부 Python 패키지 jsonschema는 개발용이다.
+
+| 항목 | 우리 구현 기준 | 실패 상황 검증 |
 |---|---|---|
-| [선택 정보](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Controls/Models/SelectionInfo.vb#L11-L36) | 요청마다 문서 인스턴스와 창, 위치, 원문을 로컬에 보관한다. Excel 서식 작업은 기존 서식도 비교한다. 경로와 창 식별자는 모델에 보내지 않는다. | 같은 주소를 가진 다른 시트로 전환하거나 대기 중 색을 바꾸면 적용을 중단한다. |
-| [승인 처리](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Agent/Harness/OfficeHarness.Approvals.vb#L73-L92) | 미리보기와 승인 권한을 요청 하나에 묶는다. UI 스레드에서 승인 권한을 먼저 소진한 뒤 대상 확인과 쓰기를 수행한다. 취소하거나 새 요청을 시작하면 이전 권한을 폐기한다. | 적용을 두 번 눌러도 한 번만 쓴다. 취소 후 도착한 응답으로는 쓸 수 없다. |
-| [일부 적용 후 실패](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/PowerPointAi/Runtime/PowerPointOperationExecutor.vb#L86-L96) | 첫 버전은 요청당 명령 하나만 받는다. 속성별 쓰기 도중 오류가 나면 멈추고 완료한 항목과 확인이 필요한 항목을 표시한다. 자동 복구나 재실행은 하지 않는다. | 배경색 변경 후 글자색 쓰기에 실패하면 굵기 변경을 생략하고 현재 상태를 다시 읽는다. |
-| [메시지 구성](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Common/LLMUtil.vb#L50-L74)과 [요청 전송](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ShareRibbon/Common/LLMUtil.vb#L92-L110) | 호환 API에서 편집 규칙은 system, 요청과 인용 문서는 user 메시지에 둔다. 원본의 키 일부 출력은 제외한다. | 가짜 키와 문서로 인증 실패를 유도하고 로그에 키 일부나 본문이 없는지 확인한다. |
+| 선택 정보 | 요청마다 문서 인스턴스와 창, 위치, 원문을 로컬에 보관한다. Excel 서식 작업은 기존 서식도 비교한다. 경로와 창 식별자는 모델에 보내지 않는다. | 같은 주소를 가진 다른 시트로 전환하거나 대기 중 색을 바꾸면 적용을 중단한다. |
+| 승인 처리 | 미리보기와 승인 권한을 요청 하나에 묶는다. UI 스레드에서 승인 권한을 먼저 소진한 뒤 대상 확인과 쓰기를 수행한다. 취소하거나 새 요청을 시작하면 이전 권한을 폐기한다. | 적용을 두 번 눌러도 한 번만 쓴다. 취소 후 도착한 응답으로는 쓸 수 없다. |
+| 일부 적용 후 실패 | 첫 버전은 요청당 명령 하나만 받는다. 속성별 쓰기 도중 오류가 나면 멈추고 완료한 항목과 확인이 필요한 항목을 표시한다. 자동 복구나 재실행은 하지 않는다. | 배경색 변경 후 글자색 쓰기에 실패하면 굵기 변경을 생략하고 현재 상태를 다시 읽는다. |
+| 메시지 구성 | 호환 API에서 편집 규칙은 system, 요청과 인용 문서는 user 메시지에 둔다. 키는 일부도 로그에 남기지 않는다. | 가짜 키와 문서로 인증 실패를 유도하고 로그에 키 일부나 본문이 없는지 확인한다. |
 
 ### Excel 첫 행 서식 명령 검증
 
@@ -77,15 +79,3 @@
 - [ ] **Word 첫 버전** — 리본에서 작업창을 열고 교정, 요약, 자유 요청을 시험한다. 취소·교체·실행 취소 결과와 혼합 서식 보존 여부를 대조한다.
 - [ ] **Excel과 PowerPoint** — 표 서식 적용 후 값과 수식이 그대로인지, 문장 변경 후 다른 도형과 테마가 유지되는지 확인한다.
 - [ ] **배포 시험** — 외부망이 차단된 신규 PC에서 설치·업데이트·제거를 시험한다. Office 2016의 지원 종료에 따른 보안 정책과 32/64비트 호환성을 확인한다.
-
-## 참고 구현
-
-소스와 라이선스 파일을 검토했다. 아래 링크는 확인한 커밋에 고정했다. Windows 실행 검증이나 코드 복제는 하지 않았다.
-
-| 프로젝트 | 읽어볼 코드 | 적용 시 주의점 |
-|---|---|---|
-| it235/office-ai-agent · [Apache 2.0](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/LICENSE) | [Word](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/WordAi/ThisAddIn.vb#L176), [PowerPoint](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/PowerPointAi/ThisAddIn.vb#L139), [Excel](https://github.com/it235/office-ai-agent/blob/a5be0ab7e60d36b9e65a681d6252c0d2d708ab4b/ExcelAi/ThisAddIn.vb#L285)의 CustomTaskPanes.Add 호출 비교 | 세 앱의 작업창을 비교하기 가장 좋다. VB.NET과 WebView2를 사용하므로 창 등록 흐름만 참고한다. |
-| CoderZzxy/WordCopilotChat · [MIT](https://github.com/CoderZzxy/WordCopilotChat/blob/9374362d6fd9b053dac46cb1600cd244c8d2f2ac/LICENSE) | [Ribbon1.cs](https://github.com/CoderZzxy/WordCopilotChat/blob/9374362d6fd9b053dac46cb1600cd244c8d2f2ac/WordCopilotChat/Ribbon1.cs#L19-L48)의 ShowCustomTask 호출과 모델·프롬프트 설정 버튼 | C# 리본 이벤트와 기능을 연결하는 예다. 키 저장 정책은 별도로 적용한다. |
-| martiniifun/pyhwpx · [MIT](https://github.com/martiniifun/pyhwpx/blob/a83b782673ecf49e18964610edea1d12c23b7f09/license.txt) | [선택 텍스트 읽기](https://github.com/martiniifun/pyhwpx/blob/a83b782673ecf49e18964610edea1d12c23b7f09/pyhwpx/core.py#L5933-L5965), [글꼴 설정](https://github.com/martiniifun/pyhwpx/blob/a83b782673ecf49e18964610edea1d12c23b7f09/pyhwpx/core.py#L4168), [삽입](https://github.com/martiniifun/pyhwpx/blob/a83b782673ecf49e18964610edea1d12c23b7f09/pyhwpx/core.py#L6320) | Python 구현이다. get_selected_text는 기본값에서 Cancel로 선택을 해제한다. C#에서도 읽기 전후 선택 상태를 확인한다. 한글 2018 지원 근거로 사용하지 않는다. |
-
-코드를 도입할 때 각 저장소의 저작권 고지와 라이선스 조건, 포함된 외부 의존성을 별도로 검토한다.
