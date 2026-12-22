@@ -31,8 +31,10 @@ namespace OfficeAI.Core
             // LOT-12, A320처럼 숫자가 든 이름은 통째로 비교한다.
             @"|(?<![A-Za-z0-9])(?<id>[A-Za-z][A-Za-z_-]*\d[A-Za-z0-9_-]*)" +
             @"|(?<sign>영하\s*|(?<![\w)\]])[-−])?(?<n>\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d,])|\d+(?:\.\d+)*)(?<scale>[십백천만억조]*)" +
-            @"(?:(?<u>%p|%|‰|°[CF]?|[A-Za-zμΩ]+(?:[23](?!\d))?(?:/[A-Za-z]+[23]?)?)" +
-            @"|\s?(?<u>" + KoreanUnits + @"|%p|%|°[CF]|(?:" + SpacedUnits + @")(?![A-Za-z])))?" +
+            @"(?:(?<u>%p|%|‰|°[CF]?|[A-Za-zμΩ]+(?:[23](?!\d))?)" +
+            @"|\s?(?<u>" + KoreanUnits + @"|%p|%|°[CF]|(?:" + SpacedUnits + @")(?:[23](?!\d))?(?![A-Za-z])))?" +
+            // km/h, 원/kg, 건/일처럼 나누는 단위
+            @"(?<per>/(?:[A-Za-z]+(?:[23](?!\d))?|" + KoreanUnits + "))?" +
             @"|(?<![가-힣])(?<k>한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(?<u>" + Counters + ")",
             RegexOptions.CultureInvariant);
 
@@ -80,7 +82,7 @@ namespace OfficeAI.Core
             }
             var unit = m.Groups["u"].Value.Replace("퍼센트포인트", "%p").Replace("퍼센트", "%");
             if (m.Groups["k"].Success) return (Array.IndexOf(Native, m.Groups["k"].Value) + 1) + unit;
-            return (m.Groups["sign"].Success ? "-" : "") + m.Groups["n"].Value.Replace(",", "") + m.Groups["scale"].Value + unit;
+            return (m.Groups["sign"].Success ? "-" : "") + m.Groups["n"].Value.Replace(",", "") + m.Groups["scale"].Value + unit + m.Groups["per"].Value;
         }
 
         static int Number(Match m, string group) => int.Parse(m.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture);
