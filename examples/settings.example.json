@@ -1,0 +1,8 @@
+{
+  "approved_hosts": ["ai.example.invalid"],
+  "timeout_seconds": 60,
+  "profiles": [
+    {"name": "모델 A", "base_url": "https://ai.example.invalid/v1", "model": "sample-model-a"},
+    {"name": "모델 B", "base_url": "https://ai.example.invalid/v1", "model": "sample-model-b"}
+  ]
+}

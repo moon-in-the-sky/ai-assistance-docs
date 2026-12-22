@@ -1,0 +1,33 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          & "$vs\MSBuild\Current\Bin\MSBuild.exe" src\OfficeAI.sln /p:Configuration=Release /v:minimal
+          exit $LASTEXITCODE
+      - name: Test
+        shell: pwsh
+        run: |
+          src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe
+          exit $LASTEXITCODE
+      - name: Phase 0 probe self-test
+        shell: pwsh
+        working-directory: tools/phase0
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          & "$vs\MSBuild\Current\Bin\Roslyn\csc.exe" /nologo /codepage:65001 /out:Probe.exe /reference:System.Net.Http.dll /reference:System.Runtime.Serialization.dll /reference:Microsoft.CSharp.dll Probe.cs Api.cs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\Probe.exe self-test
+          exit $LASTEXITCODE
