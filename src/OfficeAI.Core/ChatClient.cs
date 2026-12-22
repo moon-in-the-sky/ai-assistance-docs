@@ -70,9 +70,9 @@ namespace OfficeAI.Core
         [DataContract]
         sealed class Request
         {
-            [DataMember(Name = "model", Order = 0)] public string Model;
-            [DataMember(Name = "messages", Order = 1)] public ChatMessage[] Messages;
-            [DataMember(Name = "stream", Order = 2)] public bool Stream;
+            [DataMember(Name = "model", Order = 0)] public string Model = null;
+            [DataMember(Name = "messages", Order = 1)] public ChatMessage[] Messages = null;
+            [DataMember(Name = "stream", Order = 2)] public bool Stream = false;
         }
 
         [DataContract]
