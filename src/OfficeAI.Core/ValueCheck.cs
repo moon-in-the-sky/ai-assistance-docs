@@ -1,11 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
 namespace OfficeAI.Core
 {
+    public struct TextSpan
+    {
+        public TextSpan(int start, int length) { Start = start; Length = length; }
+        public int Start { get; }
+        public int Length { get; }
+    }
+
     /// <summary>
     /// 원문과 제안의 숫자, 날짜, 단위를 비교한다. 애매하면 경고하는 쪽을 택한다.
     /// 값의 순서가 서로 바뀐 경우, '삼십칠'처럼 한글로 쓴 큰 수, 목록에 없는 한글 단위의 변경은 찾지 못한다.
@@ -38,34 +46,70 @@ namespace OfficeAI.Core
             @"|(?<![가-힣])(?<k>한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s?(?<u>" + Counters + ")",
             RegexOptions.CultureInvariant);
 
-        ValueCheck(IReadOnlyList<string> missing, IReadOnlyList<string> added)
+        ValueCheck(List<Value> before, List<Value> after)
         {
-            Missing = missing;
-            Added = added;
+            var missing = Subtract(before, after);
+            var added = Subtract(after, before);
+            Missing = Texts(missing);
+            Added = Texts(added);
+            MissingSpans = Spans(before, missing);
+            AddedSpans = Spans(after, added);
         }
 
         /// <summary>원문에 있으나 제안에서 빠지거나 달라진 값</summary>
         public IReadOnlyList<string> Missing { get; }
         /// <summary>원문에 없으나 제안에 새로 생긴 값</summary>
         public IReadOnlyList<string> Added { get; }
+        /// <summary>원문에서 Missing 값이 있는 자리. 같은 값이 여러 번 나오면 모두 담는다.</summary>
+        public IReadOnlyList<TextSpan> MissingSpans { get; }
+        /// <summary>제안에서 Added 값이 있는 자리. 같은 값이 여러 번 나오면 모두 담는다.</summary>
+        public IReadOnlyList<TextSpan> AddedSpans { get; }
         public bool HasChanges => Missing.Count > 0 || Added.Count > 0;
 
-        public static ValueCheck Compare(string original, string proposal)
+        public static ValueCheck Compare(string original, string proposal) => new ValueCheck(Extract(original), Extract(proposal));
+
+        sealed class Value
         {
-            var before = Extract(original);
-            var after = Extract(proposal);
-            return new ValueCheck(Subtract(before, after), Subtract(after, before));
+            internal string Key, Text;
+            internal TextSpan Span;
         }
 
-        // 비교용 값(Key)과 화면에 보여 줄 표기(Value)
-        static List<KeyValuePair<string, string>> Extract(string text)
+        static List<Value> Extract(string text)
         {
-            var result = new List<KeyValuePair<string, string>>();
-            // 전각 숫자, ㎏, ℃, ㎡ 같은 문자를 일반 표기로 맞춘다.
-            var normal = (text ?? "").Normalize(NormalizationForm.FormKC);
-            foreach (Match m in Pattern.Matches(normal))
-                result.Add(new KeyValuePair<string, string>(Canonical(m), m.Value.Trim()));
+            text = text ?? "";
+            // 전각 숫자, ㎏, ℃, ㎡ 같은 문자를 일반 표기로 맞춘다. 글자마다 원래 자리를 기억한다.
+            var normal = new StringBuilder();
+            var from = new List<int>();
+            var to = new List<int>();
+            for (int start = 0; start < text.Length;)
+            {
+                int end = start + 1;
+                while (end < text.Length && Joins(text[end])) end++;
+                string part = text.Substring(start, end - start);
+                // 짝이 없는 서로게이트가 있으면 Normalize가 예외를 던진다.
+                try { part = part.Normalize(NormalizationForm.FormKC); }
+                catch (ArgumentException) { }
+                normal.Append(part);
+                for (int i = 0; i < part.Length; i++) { from.Add(start); to.Add(end); }
+                start = end;
+            }
+            var result = new List<Value>();
+            foreach (Match m in Pattern.Matches(normal.ToString()))
+            {
+                var shown = m.Value.Trim();
+                int first = m.Index + m.Value.IndexOf(shown, StringComparison.Ordinal);
+                int start = from[first];
+                result.Add(new Value { Key = Canonical(m), Text = shown, Span = new TextSpan(start, to[first + shown.Length - 1] - start) });
+            }
             return result;
+        }
+
+        // 앞 글자와 합쳐지는 문자: 결합 문자, 풀어 쓴 한글의 가운뎃소리와 끝소리, 서로게이트의 뒤쪽
+        static bool Joins(char c)
+        {
+            var kind = char.GetUnicodeCategory(c);
+            return char.IsLowSurrogate(c) || (c >= '\u1160' && c <= '\u11FF') ||
+                kind == UnicodeCategory.NonSpacingMark || kind == UnicodeCategory.SpacingCombiningMark;
         }
 
         static string Canonical(Match m)
@@ -85,19 +129,27 @@ namespace OfficeAI.Core
             return (m.Groups["sign"].Success ? "-" : "") + m.Groups["n"].Value.Replace(",", "") + m.Groups["scale"].Value + unit + m.Groups["per"].Value;
         }
 
-        static int Number(Match m, string group) => int.Parse(m.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture);
+        static int Number(Match m, string group) => int.Parse(m.Groups[group].Value, CultureInfo.InvariantCulture);
 
-        static IReadOnlyList<string> Subtract(List<KeyValuePair<string, string>> from, List<KeyValuePair<string, string>> other)
+        static List<Value> Subtract(List<Value> from, List<Value> other)
         {
             var left = other.GroupBy(v => v.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
-            var result = new List<string>();
+            var result = new List<Value>();
             foreach (var value in from)
             {
                 int count;
                 if (left.TryGetValue(value.Key, out count) && count > 0) left[value.Key] = count - 1;
-                else result.Add(value.Value);
+                else result.Add(value);
             }
-            return result.AsReadOnly();
+            return result;
+        }
+
+        static IReadOnlyList<string> Texts(List<Value> values) => values.Select(v => v.Text).ToList().AsReadOnly();
+
+        static IReadOnlyList<TextSpan> Spans(List<Value> all, List<Value> changed)
+        {
+            var keys = new HashSet<string>(changed.Select(v => v.Key), StringComparer.Ordinal);
+            return all.Where(v => keys.Contains(v.Key)).Select(v => v.Span).ToList().AsReadOnly();
         }
     }
 }

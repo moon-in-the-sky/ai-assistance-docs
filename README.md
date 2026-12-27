@@ -1,6 +1,6 @@
 # Office AI 문서 작성 도우미
 
-인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재는 공통 통신과 검증 코드(`src/OfficeAI.Core`)까지 있으며 Office와 한글 연동은 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
+인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재는 공통 통신·검증 코드(`src/OfficeAI.Core`)와 작업창(`src/OfficeAI.UI`)까지 있으며 Office와 한글 연동은 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
 
 [단계별 구현 계획과 통과 기준](docs/implementation-plan.md) · [결정 기록](docs/decisions.md)
 
@@ -94,6 +94,12 @@ Visual Studio 2022에서 `src/OfficeAI.sln`을 열거나 Developer Command Promp
 msbuild src\OfficeAI.sln /p:Configuration=Release
 src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe
 ```
+
+시험 프로그램에 폴더 이름을 인자로 주면 작업창 화면을 PNG로 저장한다. PR 시험 결과의 `screens`에서도 볼 수 있다.
+
+### Office 없이 작업창 써 보기
+
+`src\OfficeAI.Demo\bin\Release\OfficeAI.Demo.exe`를 실행하면 예시 문서 옆에 작업창이 나온다. 사내 AI에 연결하지 않고 정해진 답을 돌려주며, 위쪽 ‘시험할 상황’에서 숫자가 바뀐 응답, 느린 응답과 오류를 고를 수 있다. 직접 빌드하지 않으려면 GitHub Actions 결과의 `OfficeAI.Demo`를 받아 압축을 풀고 실행한다.
 
 접속 정보는 [설정 예시](examples/settings.example.json) 형식으로 작성해 사내에서만 배포한다. `approved_hosts`에 없는 서버나 HTTP 주소가 있으면 설정 전체를 거부한다. 키는 설정 파일에 넣지 않는다.
 

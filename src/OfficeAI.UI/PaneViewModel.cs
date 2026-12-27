@@ -118,8 +118,8 @@ namespace OfficeAI.UI
         public string WaitingTitle => action == null ? "" : action.Name + " 작업 중입니다";
         public string ProposalTitle => action == null ? "" : "제안: " + action.Name;
         public string Proposal { get; private set; }
-        public IReadOnlyList<TextPart> OriginalParts => Mark(selection?.Target.Content, check?.Missing);
-        public IReadOnlyList<TextPart> ProposalParts => Mark(Proposal, check?.Added);
+        public IReadOnlyList<TextPart> OriginalParts => Mark(selection?.Target.Content, action?.Check == ValueCheckMode.All ? check?.MissingSpans : null);
+        public IReadOnlyList<TextPart> ProposalParts => Mark(Proposal, check?.AddedSpans);
 
         public bool HasWarning { get; private set; }
         /// <summary>경고를 확인해야 교체할 수 있는 상태. 교체를 시도한 뒤에는 더 확인할 것이 없다.</summary>
@@ -309,22 +309,18 @@ namespace OfficeAI.UI
             }
         }
 
-        static IReadOnlyList<TextPart> Mark(string text, IReadOnlyList<string> values)
+        static IReadOnlyList<TextPart> Mark(string text, IReadOnlyList<TextSpan> spans)
         {
             var parts = new List<TextPart>();
             if (string.IsNullOrEmpty(text)) return parts;
-            int at = 0, plain = 0;
-            while (at < text.Length)
+            int at = 0;
+            foreach (var span in spans ?? new TextSpan[0])
             {
-                // 13대 안의 3대처럼 더 큰 숫자의 일부는 표시하지 않는다.
-                var found = at > 0 && char.IsDigit(text[at - 1]) ? null
-                    : values?.Where(v => string.CompareOrdinal(text, at, v, 0, v.Length) == 0).OrderByDescending(v => v.Length).FirstOrDefault();
-                if (found == null) { at++; continue; }
-                if (at > plain) parts.Add(new TextPart(text.Substring(plain, at - plain), false));
-                parts.Add(new TextPart(found, true));
-                plain = at += found.Length;
+                if (span.Start > at) parts.Add(new TextPart(text.Substring(at, span.Start - at), false));
+                parts.Add(new TextPart(text.Substring(span.Start, span.Length), true));
+                at = span.Start + span.Length;
             }
-            if (plain < text.Length) parts.Add(new TextPart(text.Substring(plain), false));
+            if (at < text.Length) parts.Add(new TextPart(text.Substring(at), false));
             return parts;
         }
     }

@@ -106,15 +106,24 @@ static partial class Program
         chat.Reply(2, Proposal.Replace("5대", "13대"));
         Check(!pane.Confirmed && !pane.CanReplace);
 
+        // 전각 숫자나 ㎏처럼 표기가 다른 값도 원래 글자에 표시한다.
+        var wide = new Doc { Text = "장비 ３７대, 무게 3㎏, 13대" };
+        var other = Pane(wide, chat);
+        other.Run(EditAction.Formal);
+        chat.Reply(3, "장비 ３８대, 무게 4㎏, 13대");
+        Equal("３７대|3㎏", string.Join("|", other.OriginalParts.Where(p => p.Marked).Select(p => p.Text)));
+        Equal("３８대|4㎏", string.Join("|", other.ProposalParts.Where(p => p.Marked).Select(p => p.Text)));
+        Equal(wide.Text, string.Concat(other.OriginalParts.Select(p => p.Text)));
+
         // 요약은 빠진 값을 허용하되 새 값은 경고한다. 번역은 직접 확인을 안내한다.
         pane.Run(EditAction.Summarize);
-        chat.Reply(3, "장비 37대 점검.");
-        Check(!pane.HasWarning && pane.CanReplace);
+        chat.Reply(4, "장비 37대 점검.");
+        Check(!pane.HasWarning && pane.CanReplace && !pane.OriginalParts.Any(p => p.Marked));
         pane.Run(EditAction.Summarize);
-        chat.Reply(4, "장비 38대 점검.");
+        chat.Reply(5, "장비 38대 점검.");
         Equal("제안에만 있음: 38대", pane.WarningDetail);
         pane.Run(EditAction.Translate);
-        chat.Reply(5, "5 of 37 units had problems. Repairs are due April 22.");
+        chat.Reply(6, "5 of 37 units had problems. Repairs are due April 22.");
         Check(!pane.HasWarning && pane.CanReplace && pane.CheckNote.Contains("직접 확인"));
     }
 
