@@ -30,7 +30,12 @@ namespace OfficeAI.WordAddIn
             control.Controls.Add(new ElementHost { Dock = System.Windows.Forms.DockStyle.Fill, Child = view });
             pane = panes.Add(control, "AI 문서 도우미", window);
             pane.Width = 400 * control.DeviceDpi / 96;
-            pane.VisibleChanged += (s, e) => OnSelectionChanged();
+            pane.VisibleChanged += (s, e) =>
+            {
+                // X로 닫으면 대기 중인 요청과 제안을 버린다. 다시 열면 처음부터 쓸 수 있다.
+                if (!pane.Visible) model.ResetCommand.Execute(null);
+                OnSelectionChanged();
+            };
         }
 
         internal int Hwnd { get; }

@@ -101,9 +101,23 @@ namespace OfficeAI.WordAddIn
             // 필드 코드나 숨은 글자가 있으면 화면의 글자 수와 범위의 길이가 다르다.
             if (range.End - range.Start != text.Length || text.Any(c => c < ' ' && c != '\t' && c != '\v') ||
                 range.Fields.Count > 0 || range.Footnotes.Count > 0 || range.Endnotes.Count > 0 || range.Comments.Count > 0 ||
-                range.InlineShapes.Count > 0 || range.Bookmarks.Count > 0 || range.ContentControls.Count > 0 || range.ParentContentControl != null)
+                range.InlineShapes.Count > 0 || range.Bookmarks.Count > 0 || range.ContentControls.Count > 0 || range.ParentContentControl != null ||
+                IsInsideField(document, range))
                 return "링크, 각주, 메모, 그림 같은 요소가 들어 있어 복사만 할 수 있습니다.";
             return HasMixedFormat(range) ? "한 문장에 여러 서식이 섞여 있어 복사만 할 수 있습니다." : null;
+        }
+
+        /// <summary>
+        /// 날짜, 상호 참조처럼 Word가 만든 글의 일부만 선택하면 range.Fields에 나오지 않는다.
+        /// 문서 처음부터 선택 위치까지 열린 필드(19)와 닫힌 필드(21)의 수를 비교한다.
+        /// </summary>
+        static bool IsInsideField(Word.Document document, Word.Range range)
+        {
+            if (document.Fields.Count == 0) return false;
+            var before = document.Range(0, range.Start);
+            before.TextRetrievalMode.IncludeFieldCodes = true;
+            var text = before.Text ?? "";
+            return text.Count(c => c == '\u0013') > text.Count(c => c == '\u0015');
         }
 
         static bool HasMixedFormat(Word.Range range)

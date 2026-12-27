@@ -27,6 +27,9 @@ namespace OfficeAI.UI
 
         void OnServerChanged(object sender, SelectionChangedEventArgs e)
         {
+            // 입력하던 키가 다른 서버의 키로 저장되지 않게 한다.
+            KeyBox.Clear();
+            ErrorText.Visibility = Visibility.Collapsed;
             bool saved = false;
             Try(() => saved = vault.Read(KeyName) != null);
             StateText.Text = saved ? "저장된 키가 있습니다. 새로 저장하면 바뀝니다." : "저장된 키가 없습니다.";

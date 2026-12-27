@@ -45,7 +45,7 @@ static class Program
     {
         internal string Text = "앞 문단\r이번 달 점검은 37대이다. \r뒤 문단\r";
         internal int Start, End;
-        internal bool Closed, ReadOnly, Track, Fields;
+        internal bool Closed, ReadOnly, Track, Fields, InsideField;
         internal Word.WdSelectionType Type = Word.WdSelectionType.wdSelectionNormal;
         internal Word.WdProtectionType Protection = Word.WdProtectionType.wdNoProtection;
         internal Word.WdStoryType Story = Word.WdStoryType.wdMainTextStory;
@@ -96,7 +96,17 @@ static class Program
             r.On["MoveStartWhile"] = a => trim(true, 0);
             r.On["MoveEndWhile"] = a => trim(false, 0);
             r.Get("StoryType", () => Story);
-            r.Get("Document", () => Fake.Of<Word.Document>(d => { d["ReadOnly"] = ReadOnly; d["Final"] = false; d["ProtectionType"] = Protection; d["TrackRevisions"] = Track; }));
+            r.Get("Document", () => Fake.Of<Word.Document>(d =>
+            {
+                d["ReadOnly"] = ReadOnly; d["Final"] = false; d["ProtectionType"] = Protection; d["TrackRevisions"] = Track;
+                d["Fields"] = Counted<Word.Fields>(InsideField ? 1 : 0);
+                d.On["Range"] = a => Fake.Of<Word.Range>(b =>
+                {
+                    bool codes = false;
+                    b["TextRetrievalMode"] = Fake.Of<Word.TextRetrievalMode>(m => m.On["set_IncludeFieldCodes"] = v => { codes = (bool)v[0]; return null; });
+                    b.Get("Text", () => codes ? "\u0013 PAGE \u00141\u0015 \u0013 DATE \u00142026" : "1 2026");
+                });
+            }));
             r.Get("Application", () => Fake.Of<Word.Application>(app => app["UndoRecord"] = Fake.Of<Word.UndoRecord>(u =>
             {
                 u.On["StartCustomRecord"] = a => { Log.Add("start"); return null; };
@@ -174,7 +184,7 @@ static class Program
     {
         foreach (var set in new Action<FakeWord>[]
         {
-            w => w.ReadOnly = true, w => w.Track = true, w => w.Fields = true,
+            w => w.ReadOnly = true, w => w.Track = true, w => w.Fields = true, w => w.InsideField = true,
             w => w.Protection = Word.WdProtectionType.wdAllowOnlyReading, w => w.Bold = (int)Word.WdConstants.wdUndefined
         })
         {

@@ -150,6 +150,18 @@ static partial class Program
         Check(Find<PasswordBox>(dialog, "KeyBox").Password == "", "저장된 키를 화면에 넣지 않음");
         Press(Find<Button>(dialog, "DeleteButton"));
         Check(vault.Key == null && !dialog.IsVisible, "키 삭제");
+
+        var two = OfficeAI.Core.Settings.Parse("{\"approved_hosts\":[\"a.example.invalid\",\"b.example.invalid\"],\"profiles\":[" +
+            "{\"name\":\"A\",\"base_url\":\"https://a.example.invalid/v1\",\"model\":\"a\"}," +
+            "{\"name\":\"B\",\"base_url\":\"https://b.example.invalid/v1\",\"model\":\"b\"}]}").Profiles;
+        dialog = new KeyDialog(two, vault);
+        dialog.Show();
+        Pump(100);
+        Find<PasswordBox>(dialog, "KeyBox").Password = "key-for-a";
+        Find<ComboBox>(dialog, "Servers").SelectedIndex = 1;
+        Press(Find<Button>(dialog, "SaveButton"));
+        Check(vault.Key == null && dialog.IsVisible, "서버를 바꾸면 입력하던 키를 버림");
+        dialog.Close();
     }
 
     static T Find<T>(FrameworkElement root, string name) where T : class
