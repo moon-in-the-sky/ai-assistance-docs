@@ -1,6 +1,6 @@
 # Office AI 문서 작성 도우미
 
-인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재는 공통 통신·검증 코드(`src/OfficeAI.Core`)와 작업창(`src/OfficeAI.UI`)까지 있으며 Office와 한글 연동은 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
+인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재는 공통 통신·검증 코드(`src/OfficeAI.Core`), 작업창(`src/OfficeAI.UI`), Word 추가 기능(`src/OfficeAI.Word`)이 있다. Word 추가 기능은 빌드와 규칙 시험만 마쳤고 실제 Word에서는 확인 전이다. Excel, PowerPoint, 한글 연동은 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
 
 [단계별 구현 계획과 통과 기준](docs/implementation-plan.md) · [결정 기록](docs/decisions.md) · [사내망 구축 안내](docs/internal-build.md)
 
@@ -91,9 +91,11 @@
 Visual Studio 2022에서 `src/OfficeAI.sln`을 열어 빌드한다. 외부 패키지와 스크립트가 없어 사내망에서 그대로 빌드된다. 준비물과 순서는 [사내망 구축 안내](docs/internal-build.md)에 있다.
 
 - **OfficeAI.Demo** — Office와 사내 AI 없이 작업창을 써 본다. 예시 문서와 정해진 답을 쓰며, 위쪽 ‘시험할 상황’에서 숫자가 바뀐 응답, 느린 응답과 오류를 고를 수 있다.
+- **OfficeAI.Word** — Word 리본과 작업창이다. 빌드한 뒤 Word를 열어 [시험표](docs/word-test.md)대로 확인한다.
+- **OfficeAI.WordTests** — 가짜 Word 개체로 선택과 교체 규칙을 시험한다.
 - **OfficeAI.Tests** — 자동 시험이다. 실패하면 종료 코드가 1이다. 폴더 이름을 인자로 주면 작업창 화면을 PNG로 저장한다. GitHub에서는 PR마다 Windows에서 같은 시험을 실행한다.
 
-접속 정보는 [설정 예시](examples/settings.example.json) 형식으로 작성해 사내에서만 배포한다. `approved_hosts`에 없는 서버나 HTTP 주소가 있으면 설정 전체를 거부한다. 키는 설정 파일에 넣지 않는다.
+접속 정보는 [설정 예시](examples/settings.example.json) 형식으로 작성해 사내에서만 배포한다. `approved_hosts`에 없는 서버나 HTTP 주소가 있으면 설정 전체를 거부한다. Word 추가 기능은 `C:\ProgramData\OfficeAI\settings.json`을 읽는다. 키는 설정 파일에 넣지 않고 리본의 ‘API 키’에서 등록한다.
 
 ## 구현 순서와 통과 기준
 
