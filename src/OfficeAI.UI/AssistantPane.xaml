@@ -1,0 +1,167 @@
+<UserControl x:Class="OfficeAI.UI.AssistantPane"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:OfficeAI.Core;assembly=OfficeAI.Core"
+             AutomationProperties.Name="AI 문서 도우미" MinWidth="280"
+             FontFamily="Malgun Gothic" FontSize="14" Foreground="#1A1D23" Background="White"
+             UseLayoutRounding="True" SnapsToDevicePixels="True">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="Show" />
+    <SolidColorBrush x:Key="Ink" Color="#1A1D23" />
+    <SolidColorBrush x:Key="Sub" Color="#535966" />
+    <SolidColorBrush x:Key="Control" Color="#98A0B0" />
+    <SolidColorBrush x:Key="Accent" Color="#2146C7" />
+    <SolidColorBrush x:Key="AccentPale" Color="#E9EEFF" />
+    <SolidColorBrush x:Key="Quiet" Color="#EEF0F4" />
+    <SolidColorBrush x:Key="Warn" Color="#8A3C00" />
+    <SolidColorBrush x:Key="WarnPale" Color="#FFF0E0" />
+
+    <Style x:Key="Focus">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Rectangle Margin="-3" RadiusX="8" RadiusY="8" StrokeThickness="2" Stroke="{StaticResource Accent}" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource Control}" />
+      <Setter Property="Foreground" Value="{StaticResource Ink}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" CornerRadius="6" BorderThickness="1" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Box" Property="Opacity" Value="0.8" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Box" Property="Background" Value="#DFE2E8" />
+                <Setter TargetName="Box" Property="BorderBrush" Value="#DFE2E8" />
+                <Setter Property="Foreground" Value="{StaticResource Sub}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Accent}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="22" />
+    </Style>
+    <Style x:Key="Heading" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Sub}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="Block" TargetType="Border">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+      <Setter Property="Background" Value="{StaticResource Quiet}" />
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel Margin="16">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <ComboBox x:Name="Models" DockPanel.Dock="Right" MinHeight="36" MinWidth="96" MaxWidth="160" Margin="8,0,0,0" VerticalContentAlignment="Center"
+                AutomationProperties.Name="AI 모델" DisplayMemberPath="Name"
+                ItemsSource="{Binding Profiles, Mode=OneTime}" SelectedItem="{Binding SelectedProfile}" />
+      <TextBlock Text="AI 문서 도우미" FontSize="18" FontWeight="Bold" LineHeight="26" VerticalAlignment="Center" />
+    </DockPanel>
+
+    <!-- 글이 길어도 버튼이 항상 보이도록 아래에 고정한다. -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Visibility="{Binding IsReview, Converter={StaticResource Show}}">
+      <Button x:Name="ReplaceButton" Style="{StaticResource Primary}" MinHeight="44" Content="선택한 내용 교체" Command="{Binding ReplaceCommand}" />
+      <UniformGrid Rows="1" Margin="-4,8,-4,0">
+        <Button x:Name="CopyButton" Margin="4,0" Content="{Binding CopyLabel}" Command="{Binding CopyCommand}" />
+        <Button x:Name="AgainButton" Margin="4,0" Content="다시 만들기" Command="{Binding AgainCommand}" />
+        <Button x:Name="CancelReviewButton" Margin="4,0" Content="취소" Command="{Binding ResetCommand}" />
+      </UniformGrid>
+    </StackPanel>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel>
+        <Border Style="{StaticResource Block}">
+          <StackPanel>
+            <TextBlock x:Name="ScopeText" Text="{Binding Scope}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding ScopeNote}" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Block}" Background="{StaticResource WarnPale}" Visibility="{Binding HasNotice, Converter={StaticResource Show}}">
+          <TextBlock x:Name="NoticeText" Text="{Binding Notice}" Foreground="{StaticResource Warn}" AutomationProperties.LiveSetting="Assertive" />
+        </Border>
+
+        <StackPanel Visibility="{Binding IsReady, Converter={StaticResource Show}}">
+          <TextBlock Style="{StaticResource Heading}" Text="무엇을 할까요?" Margin="0,0,0,8" />
+          <Button x:Name="FormalButton" Style="{StaticResource Primary}" MinHeight="44" Content="보고서체로 변환"
+                  Command="{Binding RunCommand}" CommandParameter="{x:Static core:EditAction.Formal}" />
+          <UniformGrid Rows="1" Margin="-4,8,-4,0">
+            <Button x:Name="ProofreadButton" Margin="4,0" Padding="4,6" Content="맞춤법 교정" Command="{Binding RunCommand}" CommandParameter="{x:Static core:EditAction.Proofread}" />
+            <Button x:Name="SummarizeButton" Margin="4,0" Padding="4,6" Content="요약" Command="{Binding RunCommand}" CommandParameter="{x:Static core:EditAction.Summarize}" />
+            <Button x:Name="TranslateButton" Margin="4,0" Padding="4,6" Content="번역" Command="{Binding RunCommand}" CommandParameter="{x:Static core:EditAction.Translate}" />
+          </UniformGrid>
+          <Label Content="직접 요청하기" Target="{Binding ElementName=CustomBox}" FontWeight="SemiBold" Padding="0" Margin="0,20,0,4" />
+          <TextBox x:Name="CustomBox" Text="{Binding CustomRequest, UpdateSourceTrigger=PropertyChanged}" MinHeight="84" MaxHeight="160" Padding="8"
+                   AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderBrush="{StaticResource Control}" />
+          <TextBlock Text="예: 더 짧고 간결하게 바꿔줘" Foreground="{StaticResource Sub}" FontSize="13" Margin="0,4,0,8" />
+          <Button x:Name="CustomButton" Content="요청 보내기" Command="{Binding RunCustomCommand}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsWaiting, Converter={StaticResource Show}}">
+          <TextBlock x:Name="WaitingText" Style="{StaticResource Heading}" Text="{Binding WaitingTitle}" AutomationProperties.LiveSetting="Polite" />
+          <ProgressBar IsIndeterminate="{Binding IsWaiting}" Height="4" Margin="0,8,0,12" Foreground="{StaticResource Accent}" Background="{StaticResource AccentPale}" BorderThickness="0" AutomationProperties.Name="답을 기다리는 중" />
+          <TextBlock Text="문서는 아직 바뀌지 않았습니다. 기다리는 동안 계속 작업해도 됩니다." Margin="0,0,0,12" />
+          <Button x:Name="CancelWaitButton" Content="취소" Command="{Binding ResetCommand}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsReview, Converter={StaticResource Show}}">
+          <TextBlock Style="{StaticResource Label}" Text="원문" />
+          <Border Style="{StaticResource Block}"><TextBlock x:Name="OriginalText" /></Border>
+          <TextBlock Style="{StaticResource Label}" Text="{Binding ProposalTitle}" />
+          <Border Style="{StaticResource Block}" Background="{StaticResource AccentPale}"><TextBlock x:Name="ProposalText" /></Border>
+          <Border Style="{StaticResource Block}" Background="{StaticResource WarnPale}" Margin="0" Visibility="{Binding HasWarning, Converter={StaticResource Show}}">
+            <StackPanel>
+              <TextBlock Text="숫자, 날짜 또는 단위가 원문과 다릅니다" FontWeight="Bold" Foreground="{StaticResource Warn}" AutomationProperties.LiveSetting="Assertive" />
+              <TextBlock x:Name="WarningText" Text="{Binding WarningDetail}" Foreground="{StaticResource Warn}" />
+              <CheckBox x:Name="ConfirmBox" IsChecked="{Binding Confirmed}" MinHeight="36" VerticalContentAlignment="Center" Foreground="{StaticResource Ink}" FocusVisualStyle="{StaticResource Focus}">
+                <TextBlock Text="확인했고, 그래도 이 제안을 쓰겠습니다" />
+              </CheckBox>
+            </StackPanel>
+          </Border>
+          <TextBlock x:Name="CheckText" Text="{Binding CheckNote}" Foreground="{StaticResource Sub}" Visibility="{Binding HasCheckNote, Converter={StaticResource Show}}" />
+          <TextBlock x:Name="BlockedText" Text="{Binding BlockedReason}" Foreground="{StaticResource Warn}" FontWeight="SemiBold" Margin="0,8,0,0" Visibility="{Binding HasBlockedReason, Converter={StaticResource Show}}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsDone, Converter={StaticResource Show}}">
+          <TextBlock x:Name="DoneText" Style="{StaticResource Heading}" Text="선택한 내용을 바꿨습니다" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Text="되돌리려면 문서를 누르고 Ctrl+Z를 누르세요." Margin="0,4,0,12" />
+          <Button x:Name="NextButton" Style="{StaticResource Primary}" Content="다른 내용 고치기" Command="{Binding ResetCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
