@@ -1,0 +1,26 @@
+<Window x:Class="OfficeAI.Demo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AI 문서 도우미 시험" Width="1120" Height="760" MinWidth="720" MinHeight="480"
+        FontFamily="Malgun Gothic" FontSize="14" Background="#E4E7EC">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="White" Padding="16,10" BorderBrush="#D5D9E0" BorderThickness="0,0,0,1">
+      <WrapPanel VerticalAlignment="Center">
+        <TextBlock Text="시험용 화면입니다. 실제 AI와 연결되지 않으며 아래 문서와 답은 모두 예시입니다." VerticalAlignment="Center" Margin="0,0,24,0" />
+        <Label Content="시험할 상황" Target="{Binding ElementName=Cases}" VerticalAlignment="Center" />
+        <ComboBox x:Name="Cases" MinWidth="180" MinHeight="32" VerticalContentAlignment="Center" SelectedIndex="0" />
+      </WrapPanel>
+    </Border>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="280" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="400" MinWidth="280" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="Page" Margin="24" Padding="40,36" FontSize="16" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+               IsInactiveSelectionHighlightEnabled="True" BorderBrush="#D5D9E0" AutomationProperties.Name="시험 문서" />
+      <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="#D5D9E0" AutomationProperties.Name="작업창 너비 조절" />
+      <ContentControl x:Name="PaneSlot" Grid.Column="2" Focusable="False" />
+    </Grid>
+  </DockPanel>
+</Window>

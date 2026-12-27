@@ -10,15 +10,17 @@ using System.Threading.Tasks;
 using OfficeAI.Core;
 
 // 외부 테스트 패키지 없이 오프라인에서 실행한다. 하나라도 실패하면 종료 코드 1이다.
-static class Program
+static partial class Program
 {
     const string Key = "sample-key-123456";
     const string Original = "이번 달 장비 37대 중 5대에서 문제가 나왔다. 4월 22일까지 고친다.";
     const string Proposal = "금월 장비 37대 중 5대에서 이상이 확인됨. 4월 22일까지 수리 예정임.";
     static int failed, passed;
 
-    static int Main()
+    // 첫 인자는 화면을 저장할 폴더다. 없으면 저장하지 않는다.
+    static int Main(string[] args)
     {
+        string shotFolder = args.Length > 0 ? Path.GetFullPath(args[0]) : null;
         Console.OutputEncoding = new UTF8Encoding(false);
         Run("설정: 정상 주소와 시간 제한", SettingsValid);
         Run("설정: 승인되지 않은 주소와 잘못된 값 거부", SettingsInvalid);
@@ -38,12 +40,22 @@ static class Program
         Run("값 검사: 달라진 값", ChangedValues);
         Run("Excel: 정상 명령", FormatValid);
         Run("Excel: 거부 명령", FormatInvalid);
+        Run("작업창: 요청, 비교, 복사, 교체", PaneReplace);
+        Run("작업창: 값 변경 경고", PaneWarning);
+        Run("작업창: 응답이 역순으로 도착", PaneOrder);
+        Run("작업창: 오류 안내", PaneErrors);
+        Run("작업창: 문서 상태", PaneDocument);
+        Run("작업창: 모델 전환과 닫기", PaneModelAndClose);
         if (Environment.OSVersion.Platform == PlatformID.Win32NT)
         {
             Run("키 보관: 자격 증명 관리자", Credentials);
             Run("통신: 1MB를 넘는 응답 거부", TooLarge);
+#if !MONO
+            shots = shotFolder;
+            Run("화면: 시험용 프로그램에서 버튼 누르기", Screens);
+#endif
         }
-        else Console.WriteLine("미시험 키 보관, 응답 크기 제한: Windows에서만 실행");
+        else Console.WriteLine("미시험 키 보관, 응답 크기 제한, 화면: Windows에서만 실행");
         Console.WriteLine("통과 " + passed + ", 실패 " + failed);
         return failed == 0 ? 0 : 1;
     }

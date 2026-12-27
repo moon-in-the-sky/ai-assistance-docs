@@ -11,6 +11,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # 사내망에는 소스만 들여간다. 실행 파일과 스크립트가 섞이면 실패한다.
+      - name: Source only
+        shell: pwsh
+        run: |
+          $found = git ls-files | Where-Object { $_ -match '\.(exe|dll|com|msi|bat|cmd|ps1|vbs|js|jar|pfx|snk|nupkg|vsix|zip)(\.|$)' }
+          if ($found) { $found; exit 1 }
       - name: Build
         shell: pwsh
         run: |
@@ -20,14 +26,16 @@ jobs:
       - name: Test
         shell: pwsh
         run: |
-          src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe
+          src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe screens
           exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens
+          retention-days: 14
       - name: Phase 0 probe self-test
         shell: pwsh
-        working-directory: tools/phase0
         run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
-          & "$vs\MSBuild\Current\Bin\Roslyn\csc.exe" /nologo /codepage:65001 /out:Probe.exe /reference:System.Net.Http.dll /reference:System.Runtime.Serialization.dll /reference:Microsoft.CSharp.dll Probe.cs Api.cs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          .\Probe.exe self-test
+          tools\phase0\bin\Release\Probe.exe self-test
           exit $LASTEXITCODE

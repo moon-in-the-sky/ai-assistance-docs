@@ -46,7 +46,7 @@ namespace OfficeAI.Core
 
     public sealed class ChatResult
     {
-        internal ChatResult(ChatStatus status, int httpCode = 0, string text = null)
+        public ChatResult(ChatStatus status, int httpCode = 0, string text = null)
         {
             Status = status;
             HttpCode = httpCode;
@@ -62,8 +62,13 @@ namespace OfficeAI.Core
         public override string ToString() => Status + (HttpCode == 0 ? "" : " HTTP " + HttpCode);
     }
 
+    public interface IChatClient
+    {
+        Task<ChatResult> SendAsync(ModelProfile profile, IEnumerable<ChatMessage> messages, CancellationToken cancel);
+    }
+
     /// <summary>OpenAI 호환 Chat Completions 호출. 실패는 예외 대신 ChatResult로 알린다.</summary>
-    public sealed class ChatClient : IDisposable
+    public sealed class ChatClient : IChatClient, IDisposable
     {
         const int MaxResponseBytes = 1048576;
 
