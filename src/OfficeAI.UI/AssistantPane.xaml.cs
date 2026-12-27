@@ -20,7 +20,8 @@ namespace OfficeAI.UI
             InitializeComponent();
             DataContext = model;
             model.PropertyChanged += (s, e) => ShowTexts();
-            model.StepChanging += KeepFocus;
+            model.NoticeShown += (s, e) => Scroll.ScrollToTop();
+            model.StepChanging += OnStepChanging;
             ShowTexts();
         }
 
@@ -39,8 +40,9 @@ namespace OfficeAI.UI
         }
 
         // 누른 버튼이 사라져도 키보드 위치를 잃지 않게 한다. 문서에서 작업 중이면 포커스를 뺏지 않는다.
-        void KeepFocus(object sender, EventArgs e)
+        void OnStepChanging(object sender, EventArgs e)
         {
+            Scroll.ScrollToTop();
             if (!IsKeyboardFocusWithin) return;
             Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
             {

@@ -88,11 +88,13 @@ static partial class Program
         Click(pane, "ProofreadButton");
         Until(() => model.IsReady && model.HasNotice);
         Shot(window, "7-error-narrow");
+        foreach (var name in new[] { "FormalButton", "ProofreadButton", "SummarizeButton", "TranslateButton" }) Fits(Find<Button>(pane, name));
         cases.SelectedIndex = 1;
         page.Select(0, page.Text.Length);
         Click(pane, "FormalButton");
         Until(() => model.IsReview);
         Shot(window, "8-long-narrow");
+        foreach (var name in new[] { "ReplaceButton", "CopyButton", "AgainButton", "CancelReviewButton" }) Fits(Find<Button>(pane, name));
         var button = Find<Button>(pane, "ReplaceButton");
         Check(button.TranslatePoint(new Point(0, button.ActualHeight), pane).Y <= pane.ActualHeight, "긴 글에서 버튼이 화면 밖으로 나감");
 
@@ -123,6 +125,15 @@ static partial class Program
         return found;
     }
 
+    // 버튼 글자가 잘리지 않는지 확인한다.
+    static void Fits(Button button)
+    {
+        var text = new FormattedText((string)button.Content, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(button.FontFamily, button.FontStyle, button.FontWeight, button.FontStretch), button.FontSize, Brushes.Black, 1);
+        double room = button.ActualWidth - button.Padding.Left - button.Padding.Right - 2;
+        Check(text.Width <= room, button.Content + " 버튼 글자 폭 " + text.Width + ", 자리 " + room);
+    }
+
     static void Click(AssistantPane pane, string name)
     {
         var button = Find<Button>(pane, name);
@@ -151,14 +162,14 @@ static partial class Program
     {
         if (shots == null) return;
         Directory.CreateDirectory(shots);
-        var root = (FrameworkElement)window.Content;
+        var root = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
         var image = new RenderTargetBitmap((int)(root.ActualWidth * 1.5), (int)(root.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
         var visual = new DrawingVisual();
         using (var draw = visual.RenderOpen())
         {
             var area = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
             draw.DrawRectangle(window.Background, null, area);
-            draw.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None }, null, area);
+            draw.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = area }, null, area);
         }
         image.Render(visual);
         var encoder = new PngBitmapEncoder();

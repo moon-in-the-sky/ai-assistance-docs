@@ -72,6 +72,9 @@ namespace OfficeAI.UI
         /// <summary>단계가 바뀌기 직전에 알린다. 화면이 키보드 포커스를 옮길 때 쓴다.</summary>
         public event EventHandler StepChanging;
 
+        /// <summary>제안을 보는 중에 새 안내가 생겼다. 안내는 맨 위에 나온다.</summary>
+        public event EventHandler NoticeShown;
+
         public ICommand RunCommand => commands[0];
         public ICommand RunCustomCommand => commands[1];
         public ICommand ReplaceCommand => commands[2];
@@ -100,7 +103,7 @@ namespace OfficeAI.UI
         public bool IsDone => Step == PaneStep.Done;
 
         public string Scope => selection == null ? "선택한 내용이 없습니다" : selection.Description;
-        public string ScopeNote => selection == null ? "문서에서 고칠 문단을 선택하세요." : "이 내용만 사내 AI로 보냅니다.";
+        public string ScopeNote => selection == null ? "문서에서 고칠 문단을 선택하세요." : IsReady ? "이 내용만 사내 AI로 보냅니다." : "이 내용만 사내 AI로 보냈습니다.";
 
         /// <summary>실패나 중단 안내. 없으면 null</summary>
         public string Notice { get; private set; }
@@ -119,6 +122,8 @@ namespace OfficeAI.UI
         public IReadOnlyList<TextPart> ProposalParts => Mark(Proposal, check?.Added);
 
         public bool HasWarning { get; private set; }
+        /// <summary>경고를 확인해야 교체할 수 있는 상태. 교체를 시도한 뒤에는 더 확인할 것이 없다.</summary>
+        public bool NeedsConfirm => IsReview && HasWarning && !used;
         public string WarningDetail { get; private set; }
         public bool HasCheckNote => IsReview && !HasWarning;
         public string CheckNote { get; private set; }
@@ -199,6 +204,7 @@ namespace OfficeAI.UI
             {
                 Notice = "문서를 바꾸는 중 오류가 났습니다. 일부만 바뀌었을 수 있으니 문서를 확인하세요. 자동으로 다시 시도하지 않습니다.";
                 Changed();
+                NoticeShown?.Invoke(this, EventArgs.Empty);
                 return;
             }
             if (result == ApplyResult.Applied)
@@ -208,12 +214,13 @@ namespace OfficeAI.UI
             }
             Notice = "요청한 뒤 문서가 달라져 바꾸지 않았습니다. 제안을 복사하거나, 취소한 뒤 다시 선택해 요청하세요.";
             Changed();
+            NoticeShown?.Invoke(this, EventArgs.Empty);
         }
 
         void Copy()
         {
             try { copy(Proposal); CopyLabel = "복사됨"; }
-            catch (Exception) { Notice = "클립보드를 사용할 수 없습니다. 잠시 뒤 다시 복사해 주세요."; }
+            catch (Exception) { CopyLabel = "복사 실패"; }
             Changed();
         }
 
