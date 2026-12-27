@@ -1,0 +1,23 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OfficeAI.Core", "OfficeAI.Core\OfficeAI.Core.csproj", "{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OfficeAI.Tests", "OfficeAI.Tests\OfficeAI.Tests.csproj", "{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C02}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C02}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

@@ -1,6 +1,6 @@
 # Office AI 문서 작성 도우미
 
-인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재 단계는 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
+인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재는 공통 통신과 검증 코드(`src/OfficeAI.Core`)까지 있으며 Office와 한글 연동은 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
 
 [단계별 구현 계획과 통과 기준](docs/implementation-plan.md) · [결정 기록](docs/decisions.md)
 
@@ -71,7 +71,7 @@
 
 외부 문서 도우미 프로젝트는 기능 아이디어만 참고한다. 제품 코드는 자체 요구사항과 공식 API 문서를 기준으로 새로 작성한다. 외부 프로젝트의 코드를 복사하거나 다른 언어로 이식하지 않으며 해당 프로젝트의 실행 파일, 라이브러리, 스크립트와 설치 패키지도 사용하지 않는다.
 
-제품과 자동 테스트는 C#으로 작성한다. 공식 배포처와 보안·호환성을 확인한 라이브러리만 사용한다. 기존 Python 예제는 C# 테스트 이관용이며 제품 빌드와 배포에서 제외한다.
+제품과 자동 테스트는 C#으로 작성한다. 공식 배포처와 보안·호환성을 확인한 라이브러리만 사용한다. 기존 Python 검사 예제는 C#으로 옮긴 뒤 제거했다.
 
 | 항목 | 우리 구현 기준 | 실패 상황 검증 |
 |---|---|---|
@@ -84,7 +84,18 @@
 
 [JSON Schema](examples/excel-format.schema.json)는 위 예시처럼 선택한 영역의 첫 행에 배경색, 글자색, 굵기 중 하나 이상을 지정하는 명령만 허용한다. 모델이 셀 주소나 승인 여부를 직접 지정할 수 없다. 응답 형식 검사와 별개로 Excel에서 단일 연속 범위인지 확인하고 그 범위 안의 첫 행만 사용한다. 행 전체로 확장하는 EntireRow는 사용하지 않는다.
 
-개발 환경에서 Python과 jsonschema 4.18 이상으로 `python examples/check_format.py`를 실행한다. [검사 코드](examples/check_format.py)는 README 예시와 굵기 해제를 허용하고 잘못된 대상, 매크로, 수식, 중복 작업 등을 거부하는지 확인한다. 사용자 PC에는 Python이 필요하지 않다. C# 연동 시 같은 입력으로 동등성을 확인한다.
+제품에서는 [FormatCellsCommand](src/OfficeAI.Core/FormatCellsCommand.cs)가 같은 규칙으로 검사한다. 자동 시험은 README 예시와 굵기 해제를 허용하고 잘못된 대상, 매크로, 수식, 중복 작업 등을 거부하는지 확인한다.
+
+### 빌드와 시험
+
+Visual Studio 2022에서 `src/OfficeAI.sln`을 열거나 Developer Command Prompt에서 아래 명령을 실행한다. 추가 패키지는 없으며 외부망 없이 실행된다. 실패하면 종료 코드가 1이다. GitHub에서는 PR마다 Windows에서 같은 시험을 실행한다.
+
+```bat
+msbuild src\OfficeAI.sln /p:Configuration=Release
+src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe
+```
+
+접속 정보는 [설정 예시](examples/settings.example.json) 형식으로 작성해 사내에서만 배포한다. `approved_hosts`에 없는 서버나 HTTP 주소가 있으면 설정 전체를 거부한다. 키는 설정 파일에 넣지 않는다.
 
 ## 구현 순서와 통과 기준
 
