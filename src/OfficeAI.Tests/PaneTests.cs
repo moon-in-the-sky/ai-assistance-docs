@@ -14,13 +14,14 @@ static partial class Program
         internal string Text = Original, Written;
         internal int Writes;
         internal bool Empty, ReadFails, WriteFails;
-        internal string Blocked;
+        internal string Blocked, Unsupported;
         public event EventHandler SelectionChanged;
         internal void Select() => SelectionChanged?.Invoke(this, EventArgs.Empty);
         internal bool Watched => SelectionChanged != null;
         public DocumentSelection ReadSelection()
         {
             if (ReadFails) throw new InvalidOperationException();
+            if (Unsupported != null) return DocumentSelection.Unsupported(Unsupported);
             return Empty ? null : new DocumentSelection(Target(content: Text), "선택한 문단 1개", Blocked);
         }
         public EditTarget ReadCurrent(EditTarget target) => Target(content: Text);
@@ -196,6 +197,11 @@ static partial class Program
         Check(!pane.RunCommand.CanExecute(EditAction.Formal) && pane.Scope.Contains("없습니다"));
         pane.Run(EditAction.Formal);
         Check(pane.IsReady && pane.HasNotice && chat.Sent.Count == 3, "선택 없이 요청");
+        doc.Unsupported = "한 문단만 선택하세요.";
+        doc.Select();
+        Check(!pane.RunCommand.CanExecute(EditAction.Formal) && pane.ScopeNote == doc.Unsupported);
+        pane.Run(EditAction.Formal);
+        Check(pane.IsReady && pane.Notice == doc.Unsupported && chat.Sent.Count == 3, "다룰 수 없는 선택");
         doc.ReadFails = true;
         doc.Select();
         Check(pane.HasNotice && !pane.RunCommand.CanExecute(EditAction.Formal));

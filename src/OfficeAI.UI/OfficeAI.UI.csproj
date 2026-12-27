@@ -34,6 +34,14 @@
     <Compile Include="*.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Page Include="Theme.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="KeyDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="AssistantPane.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>

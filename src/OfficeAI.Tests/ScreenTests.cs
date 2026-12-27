@@ -116,6 +116,40 @@ static partial class Program
         Until(() => ReferenceEquals(Keyboard.FocusedElement, page));
         window.Close();
         Equal(PaneStep.Ready, model.Step);
+        DriveKeyDialog();
+    }
+
+    sealed class Vault : OfficeAI.Core.IKeyVault
+    {
+        internal string Name, Key;
+        public string Read(string name) => name == Name ? Key : null;
+        public void Write(string name, string key) { Name = name; Key = key; }
+        public void Delete(string name) { Name = Key = null; }
+    }
+
+    static void DriveKeyDialog()
+    {
+        var vault = new Vault();
+        var profiles = OfficeAI.Core.Settings.Load(RepoFile("examples/settings.example.json")).Profiles;
+        var dialog = new KeyDialog(profiles, vault);
+        dialog.Show();
+        Pump(100);
+        Press(Find<Button>(dialog, "SaveButton"));
+        Check(vault.Key == null && Find<TextBlock>(dialog, "ErrorText").IsVisible, "빈 키");
+        Find<PasswordBox>(dialog, "KeyBox").Password = "한글 키";
+        Press(Find<Button>(dialog, "SaveButton"));
+        Check(vault.Key == null, "잘못된 키");
+        Shot(dialog, "9-key");
+        Find<PasswordBox>(dialog, "KeyBox").Password = " sample-key ";
+        Press(Find<Button>(dialog, "SaveButton"));
+        Check(vault.Name == profiles[0].KeyName && vault.Key == "sample-key" && !dialog.IsVisible, "키 저장");
+
+        dialog = new KeyDialog(profiles, vault);
+        dialog.Show();
+        Pump(100);
+        Check(Find<PasswordBox>(dialog, "KeyBox").Password == "", "저장된 키를 화면에 넣지 않음");
+        Press(Find<Button>(dialog, "DeleteButton"));
+        Check(vault.Key == null && !dialog.IsVisible, "키 삭제");
     }
 
     static T Find<T>(FrameworkElement root, string name) where T : class
@@ -138,6 +172,11 @@ static partial class Program
     {
         var button = Find<Button>(pane, name);
         Until(() => button.IsEnabled && button.IsVisible);
+        Press(button);
+    }
+
+    static void Press(Button button)
+    {
         ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
         Pump(50);
     }

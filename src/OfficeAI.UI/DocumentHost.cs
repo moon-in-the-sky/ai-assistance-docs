@@ -13,10 +13,14 @@ namespace OfficeAI.UI
             BlockedReason = blockedReason;
         }
 
+        /// <summary>글을 선택했지만 이 도구가 다룰 수 없는 경우</summary>
+        public static DocumentSelection Unsupported(string reason) => new DocumentSelection(null, "고칠 수 없는 선택입니다", reason);
+
+        /// <summary>다룰 수 없는 선택이면 null</summary>
         public EditTarget Target { get; }
         /// <summary>예: 선택한 문단 1개, 82자</summary>
         public string Description { get; }
-        /// <summary>혼합 서식, 읽기 전용처럼 교체할 수 없는 이유. null이면 교체할 수 있다.</summary>
+        /// <summary>혼합 서식, 읽기 전용처럼 교체할 수 없는 이유. Target이 있으면 결과를 복사할 수는 있다.</summary>
         public string BlockedReason { get; }
     }
 
@@ -24,7 +28,7 @@ namespace OfficeAI.UI
     public interface IDocumentHost
     {
         event EventHandler SelectionChanged;
-        /// <summary>보낼 수 있는 선택 내용이 없으면 null</summary>
+        /// <summary>선택한 내용이 없으면 null</summary>
         DocumentSelection ReadSelection();
         /// <summary>요청할 때 기록한 위치를 지금 다시 읽는다. 찾을 수 없으면 null</summary>
         EditTarget ReadCurrent(EditTarget target);
