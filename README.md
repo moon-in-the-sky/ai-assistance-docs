@@ -2,7 +2,7 @@
 
 인터넷이 차단된 Windows PC에서 Word, PowerPoint, Excel, 한컴 한글을 사용하며 선택한 내용을 다듬고 서식을 바꾸는 도구의 설계안이다. 현재는 공통 통신·검증 코드(`src/OfficeAI.Core`)와 작업창(`src/OfficeAI.UI`)까지 있으며 Office와 한글 연동은 구현 전이다. 최소 지원 버전은 Office 2016과 한글 2018이며 그 이후 버전에서도 동작하도록 만든다. Office는 64비트만 지원한다.
 
-[단계별 구현 계획과 통과 기준](docs/implementation-plan.md) · [결정 기록](docs/decisions.md)
+[단계별 구현 계획과 통과 기준](docs/implementation-plan.md) · [결정 기록](docs/decisions.md) · [사내망 구축 안내](docs/internal-build.md)
 
 **첫 사용 시나리오** — Word에서 한 문단을 선택하고 리본의 ‘보고서체로 변환’을 누른다. 오른쪽 작업창에서 원문과 제안을 비교한 뒤 교체하거나 복사한다. 취소하면 문서가 그대로 남는다.
 
@@ -31,10 +31,10 @@
 
 ## 구성과 배포
 
-- 사용자 PC에 통합 설치 프로그램으로 필요한 모듈을 설치한다. 중앙 서버에서 배포해도 문서 읽기와 수정은 사용자 PC에서 실행한다.
+- 사내망에는 소스만 반입하고 빌드, 서명, 배포는 모두 사내에서 한다. 중앙 서버에서 배포해도 문서 읽기와 수정은 사용자 PC에서 실행한다.
 - 개발 기준안은 Visual Studio 2022, C#, .NET Framework 4.8, WPF다. Office 세 앱은 각각 VSTO 추가 기능에서 WinForms UserControl과 ElementHost로 공통 WPF 화면을 CustomTaskPane에 표시한다. 한글은 별도 WPF 실행 파일에서 HwpObject COM 자동화를 사용한다.
 - 최소 버전에서 제공하는 API만 기본으로 사용한다. 상위 버전 전용 기능은 사용 가능 여부를 확인한 뒤 쓰고 없으면 해당 기능만 숨긴다. 설치는 최소 버전 이상에서 허용하고, 지원 목록에는 시험을 통과한 조합을 적는다. Office 2016은 2025년 10월에 [지원이 끝나](https://learn.microsoft.com/en-us/lifecycle/products/microsoft-office-2016) 보안 업데이트가 없으므로 사내 보안 정책에서 사용이 허용되는지 확인한다.
-- 솔루션은 공통 API 통신과 명령 검증을 맡는 Core, 공통 UI, Word·PowerPoint·Excel·Hwp 연동 프로젝트, Setup으로 나눈다. 문서 접근은 각 앱의 UI 스레드에서 수행하고 모델 응답은 비동기로 기다린다.
+- 솔루션은 공통 API 통신과 명령 검증을 맡는 Core, 공통 UI, Word·PowerPoint·Excel·Hwp 연동 프로젝트로 나눈다. 문서 접근은 각 앱의 UI 스레드에서 수행하고 모델 응답은 비동기로 기다린다.
 - 초기 배포는 사내 공유 폴더로 충분하다. .NET과 VSTO 런타임, 서명 신뢰 설정, 설치 권한을 오프라인에서 확인한다. 이후 사내 배포 도구로 업데이트하고 표준 양식과 프롬프트는 별도 버전 관리할 수 있다.
 
 ## 사내 LLM 연결
@@ -88,18 +88,10 @@
 
 ### 빌드와 시험
 
-Visual Studio 2022에서 `src/OfficeAI.sln`을 열거나 Developer Command Prompt에서 아래 명령을 실행한다. 추가 패키지는 없으며 외부망 없이 실행된다. 실패하면 종료 코드가 1이다. GitHub에서는 PR마다 Windows에서 같은 시험을 실행한다.
+Visual Studio 2022에서 `src/OfficeAI.sln`을 열어 빌드한다. 외부 패키지와 스크립트가 없어 사내망에서 그대로 빌드된다. 준비물과 순서는 [사내망 구축 안내](docs/internal-build.md)에 있다.
 
-```bat
-msbuild src\OfficeAI.sln /p:Configuration=Release
-src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe
-```
-
-시험 프로그램에 폴더 이름을 인자로 주면 작업창 화면을 PNG로 저장한다. PR 시험 결과의 `screens`에서도 볼 수 있다.
-
-### Office 없이 작업창 써 보기
-
-`src\OfficeAI.Demo\bin\Release\OfficeAI.Demo.exe`를 실행하면 예시 문서 옆에 작업창이 나온다. 사내 AI에 연결하지 않고 정해진 답을 돌려주며, 위쪽 ‘시험할 상황’에서 숫자가 바뀐 응답, 느린 응답과 오류를 고를 수 있다. 직접 빌드하지 않으려면 GitHub Actions 결과의 `OfficeAI.Demo`를 받아 압축을 풀고 실행한다.
+- **OfficeAI.Demo** — Office와 사내 AI 없이 작업창을 써 본다. 예시 문서와 정해진 답을 쓰며, 위쪽 ‘시험할 상황’에서 숫자가 바뀐 응답, 느린 응답과 오류를 고를 수 있다.
+- **OfficeAI.Tests** — 자동 시험이다. 실패하면 종료 코드가 1이다. 폴더 이름을 인자로 주면 작업창 화면을 PNG로 저장한다. GitHub에서는 PR마다 Windows에서 같은 시험을 실행한다.
 
 접속 정보는 [설정 예시](examples/settings.example.json) 형식으로 작성해 사내에서만 배포한다. `approved_hosts`에 없는 서버나 HTTP 주소가 있으면 설정 전체를 거부한다. 키는 설정 파일에 넣지 않는다.
 
