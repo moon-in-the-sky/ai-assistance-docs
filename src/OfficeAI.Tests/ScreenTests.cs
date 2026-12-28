@@ -122,7 +122,7 @@ static partial class Program
     sealed class Vault : OfficeAI.Core.IKeyVault
     {
         internal string Name, Key;
-        public string Read(string name) => name == Name ? Key : null;
+        public string Read(string name) { return name == Name ? Key : null; }
         public void Write(string name, string key) { Name = name; Key = key; }
         public void Delete(string name) { Name = Key = null; }
     }

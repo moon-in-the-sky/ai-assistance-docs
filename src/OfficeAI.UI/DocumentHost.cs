@@ -14,14 +14,14 @@ namespace OfficeAI.UI
         }
 
         /// <summary>글을 선택했지만 이 도구가 다룰 수 없는 경우</summary>
-        public static DocumentSelection Unsupported(string reason) => new DocumentSelection(null, "고칠 수 없는 선택입니다", reason);
+        public static DocumentSelection Unsupported(string reason) { return new DocumentSelection(null, "고칠 수 없는 선택입니다", reason); }
 
         /// <summary>다룰 수 없는 선택이면 null</summary>
-        public EditTarget Target { get; }
+        public EditTarget Target { get; private set; }
         /// <summary>예: 선택한 문단 1개, 82자</summary>
-        public string Description { get; }
+        public string Description { get; private set; }
         /// <summary>혼합 서식, 읽기 전용처럼 교체할 수 없는 이유. Target이 있으면 결과를 복사할 수는 있다.</summary>
-        public string BlockedReason { get; }
+        public string BlockedReason { get; private set; }
     }
 
     /// <summary>작업창이 문서에 접근하는 통로. 모든 호출은 앱의 UI 스레드에서 이뤄진다.</summary>

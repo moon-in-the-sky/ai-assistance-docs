@@ -79,8 +79,7 @@ namespace OfficeAI.Core
             return result;
         }
 
-        static bool IsType(XElement element, string type) =>
-            element.Attributes().Count() == 1 && (string)element.Attribute("type") == type;
+        static bool IsType(XElement element, string type) { return element.Attributes().Count() == 1 && (string)element.Attribute("type") == type; }
 
         static bool IsText(Dictionary<string, XElement> fields, string name, string expected)
         {
@@ -88,6 +87,6 @@ namespace OfficeAI.Core
             return fields.TryGetValue(name, out value) && IsType(value, "string") && value.Value == expected;
         }
 
-        static bool IsColor(XElement value) => IsType(value, "string") && Color.IsMatch(value.Value);
+        static bool IsColor(XElement value) { return IsType(value, "string") && Color.IsMatch(value.Value); }
     }
 }

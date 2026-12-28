@@ -18,15 +18,18 @@ namespace OfficeAI.Core
 
         ChatMessage(string role, string content) { this.role = role; this.content = content; }
 
-        public string Role => role;
-        public string Content => content;
+        public string Role { get { return role; } }
+        public string Content { get { return content; } }
 
         /// <summary>편집 규칙은 system에, 사용자의 요청과 인용한 문서는 user에 둔다.</summary>
-        public static IReadOnlyList<ChatMessage> ForEdit(string rules, string request, string document) => new[]
+        public static IReadOnlyList<ChatMessage> ForEdit(string rules, string request, string document)
+        {
+            return new[]
         {
             new ChatMessage("system", rules),
             new ChatMessage("user", "[요청]\n" + request + "\n\n[문서]\n" + document)
         };
+        }
     }
 
     public enum ChatStatus
@@ -53,13 +56,13 @@ namespace OfficeAI.Core
             Text = text;
         }
 
-        public ChatStatus Status { get; }
-        public int HttpCode { get; }
+        public ChatStatus Status { get; private set; }
+        public int HttpCode { get; private set; }
         /// <summary>성공했을 때만 값이 있다.</summary>
-        public string Text { get; }
+        public string Text { get; private set; }
 
         /// <summary>로그에 써도 되는 정보만 담는다. 답변 본문과 키는 넣지 않는다.</summary>
-        public override string ToString() => Status + (HttpCode == 0 ? "" : " HTTP " + HttpCode);
+        public override string ToString() { return Status + (HttpCode == 0 ? "" : " HTTP " + HttpCode); }
     }
 
     public interface IChatClient
@@ -107,15 +110,14 @@ namespace OfficeAI.Core
             http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize = MaxResponseBytes };
         }
 
-        internal static HttpClientHandler CreateHandler() =>
-            new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+        internal static HttpClientHandler CreateHandler() { return new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }; }
 
         public async Task<ChatResult> SendAsync(ModelProfile profile, IEnumerable<ChatMessage> messages, CancellationToken cancel)
         {
             if (cancel.IsCancellationRequested) return new ChatResult(ChatStatus.Cancelled);
-            var key = keys.Read(profile.KeyName)?.Trim();
+            var key = (keys.Read(profile.KeyName) ?? "").Trim();
             // 헤더에 넣을 수 없는 문자를 먼저 거른다. 헤더 오류 예외에는 키가 포함될 수 있다.
-            if (string.IsNullOrEmpty(key) || key.Any(c => c <= ' ' || c > '~')) return new ChatResult(ChatStatus.KeyMissing);
+            if (key == "" || key.Any(c => c <= ' ' || c > '~')) return new ChatResult(ChatStatus.KeyMissing);
 
             using (var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel))
             using (var request = new HttpRequestMessage(HttpMethod.Post, profile.Endpoint))
@@ -138,8 +140,9 @@ namespace OfficeAI.Core
                         return cancel.IsCancellationRequested ? new ChatResult(ChatStatus.Cancelled) : Interpret(body, code);
                     }
                 }
-                catch (Exception e) when (e is OperationCanceledException || e is HttpRequestException)
+                catch (Exception e)
                 {
+                    if (!(e is OperationCanceledException || e is HttpRequestException)) throw;
                     // 취소가 연결 오류로 보고되는 경우도 있어 예외 종류보다 취소 상태를 먼저 본다.
                     return new ChatResult(cancel.IsCancellationRequested ? ChatStatus.Cancelled
                         : limit.IsCancellationRequested ? ChatStatus.TimedOut : ChatStatus.ConnectionFailed);
@@ -153,13 +156,13 @@ namespace OfficeAI.Core
             Reply reply;
             if (!Json.TryRead(body, out reply) || reply.Choices == null) return new ChatResult(ChatStatus.InvalidResponse, code);
             var choice = reply.Choices.FirstOrDefault();
-            if (choice?.FinishReason == "length") return new ChatResult(ChatStatus.Truncated, code);
-            var text = choice?.Message?.Content;
+            if (choice != null && choice.FinishReason == "length") return new ChatResult(ChatStatus.Truncated, code);
+            var text = choice == null || choice.Message == null ? null : choice.Message.Content;
             return string.IsNullOrWhiteSpace(text)
                 ? new ChatResult(ChatStatus.EmptyResponse, code)
                 : new ChatResult(ChatStatus.Success, code, text.Trim());
         }
 
-        public void Dispose() => http.Dispose();
+        public void Dispose() { http.Dispose(); }
     }
 }

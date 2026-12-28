@@ -47,7 +47,7 @@ static class Api
         jsonOnly = false;
         var reply = Parse<Reply>(data);
         if (reply == null || reply.choices == null || reply.choices.Length == 0) return false;
-        var text = reply.choices[0]?.message?.content;
+        var text = reply.choices[0] == null || reply.choices[0].message == null ? null : reply.choices[0].message.content;
         if (string.IsNullOrWhiteSpace(text)) return false;
         text = text.Trim();
         int start = text.IndexOf('{'), end = text.LastIndexOf('}');

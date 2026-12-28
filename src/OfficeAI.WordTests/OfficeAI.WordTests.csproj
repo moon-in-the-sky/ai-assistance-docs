@@ -1,41 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\Common.props" />
   <PropertyGroup>
-    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
-    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
     <ProjectGuid>{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C07}</ProjectGuid>
     <OutputType>Exe</OutputType>
     <RootNamespace>OfficeAI.WordTests</RootNamespace>
     <AssemblyName>OfficeAI.WordTests</AssemblyName>
-    <Prefer32Bit>false</Prefer32Bit>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <LangVersion>7.3</LangVersion>
-    <DebugType>pdbonly</DebugType>
-    <DebugSymbols>true</DebugSymbols>
-    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
-    <OutputPath>bin\$(Configuration)\</OutputPath>
-    <WarningLevel>4</WarningLevel>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
-    <Reference Include="System.Runtime.Remoting" />
-    <Reference Include="Office, Version=15.0.0.0, Culture=neutral, PublicKeyToken=71e9bce111e9429c">
-      <Private>False</Private>
-      <EmbedInteropTypes>true</EmbedInteropTypes>
-    </Reference>
-    <Reference Include="Microsoft.Office.Interop.Word, Version=15.0.0.0, Culture=neutral, PublicKeyToken=71e9bce111e9429c">
-      <Private>False</Private>
-      <EmbedInteropTypes>true</EmbedInteropTypes>
-    </Reference>
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="WindowsFormsIntegration" />
+    <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Program.cs" />
-    <Compile Include="..\OfficeAI.Word\WordDocumentHost.cs">
-      <Link>WordDocumentHost.cs</Link>
-    </Compile>
+    <Compile Include="*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\OfficeAI.Core\OfficeAI.Core.csproj">
@@ -45,6 +34,10 @@
     <ProjectReference Include="..\OfficeAI.UI\OfficeAI.UI.csproj">
       <Project>{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C03}</Project>
       <Name>OfficeAI.UI</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\OfficeAI.Word\OfficeAI.Word.csproj">
+      <Project>{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C06}</Project>
+      <Name>OfficeAI.Word</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

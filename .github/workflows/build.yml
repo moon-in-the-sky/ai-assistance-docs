@@ -17,17 +17,16 @@ jobs:
         run: |
           $found = git ls-files | Where-Object { $_ -match '\.(exe|dll|com|msi|bat|cmd|ps1|vbs|js|jar|pfx|snk|nupkg|vsix|zip)(\.|$)' }
           if ($found) { $found; exit 1 }
-      # Word 추가 기능은 서명이 있어야 빌드된다. 여기서만 쓰는 임시 인증서를 만든다.
-      - name: Temporary certificate
+      # 사내 PC처럼 Visual Studio와 개발자용 참조 파일이 없는 상태로 만들고 Windows 기본 도구만으로 빌드한다.
+      - name: Hide developer files
         shell: pwsh
         run: |
-          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=OfficeAI CI' -CertStoreLocation Cert:\CurrentUser\My
-          "<Project xmlns=`"http://schemas.microsoft.com/developer/msbuild/2003`"><PropertyGroup><SignManifests>true</SignManifests><ManifestCertificateThumbprint>$($c.Thumbprint)</ManifestCertificateThumbprint></PropertyGroup></Project>" | Set-Content src\OfficeAI.Word\OfficeAI.Word.csproj.user
-      - name: Build
+          Rename-Item "${env:ProgramFiles(x86)}\Reference Assemblies" "Reference Assemblies.hidden"
+          Rename-Item "${env:ProgramFiles(x86)}\Microsoft SDKs" "Microsoft SDKs.hidden"
+      - name: Build with Windows built-in tools
         shell: pwsh
         run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
-          & "$vs\MSBuild\Current\Bin\MSBuild.exe" src\OfficeAI.sln /p:Configuration=Release /v:minimal
+          & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe" src\OfficeAI.sln /p:Configuration=Release "/p:Platform=Any CPU" /v:minimal /nologo
           exit $LASTEXITCODE
       - name: Test
         shell: pwsh
@@ -35,9 +34,54 @@ jobs:
           src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe screens
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           src\OfficeAI.WordTests\bin\Release\OfficeAI.WordTests.exe
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Get-ChildItem src\OfficeAI.Word\bin\Release | ForEach-Object Name
-          if (!(Test-Path src\OfficeAI.Word\bin\Release\OfficeAI.Word.vsto)) { exit 1 }
+          exit $LASTEXITCODE
+      # Word가 하는 것처럼 등록된 이름으로 개체를 만든다. 다시 설치와 제거도 확인한다.
+      - name: Install, activate, uninstall
+        shell: powershell
+        run: |
+          $setup = 'src\OfficeAI.Setup\bin\Release\OfficeAI.Setup.exe'
+          function Run($arg) { $p = Start-Process $setup $arg -Wait -PassThru; if ($p.ExitCode) { throw "$arg $($p.ExitCode)" } }
+          Copy-Item examples\settings.example.json src\OfficeAI.Setup\bin\Release\settings.json
+          Run /install; Run /install
+          Get-ChildItem "$env:LOCALAPPDATA\OfficeAI" | ForEach-Object Name
+          foreach ($name in 'OfficeAI.WordAddIn', 'OfficeAI.WordPane') {
+            $type = [type]::GetTypeFromProgID($name, $true)
+            $made = [Activator]::CreateInstance($type)
+            "$name $($made.GetType().Assembly.Location)"
+            if ($made.GetType().Assembly.Location -notlike "$env:LOCALAPPDATA*") { throw 'wrong file' }
+          }
+          powershell -NoProfile -Command "if ((New-Object -ComObject OfficeAI.WordAddIn).GetCustomUI('x') -notmatch 'officeaiTab') { exit 1 }"
+          if ($LASTEXITCODE) { exit 1 }
+          if ((Get-ItemProperty HKCU:\Software\Microsoft\Office\Word\Addins\OfficeAI.WordAddIn).LoadBehavior -ne 3) { throw 'LoadBehavior' }
+      - name: Uninstall
+        shell: powershell
+        run: |
+          $p = Start-Process src\OfficeAI.Setup\bin\Release\OfficeAI.Setup.exe /uninstall -Wait -PassThru
+          if ($p.ExitCode -or (Test-Path "$env:LOCALAPPDATA\OfficeAI") -or (Test-Path HKCU:\Software\Classes\OfficeAI.WordAddIn) -or (Test-Path HKCU:\Software\Microsoft\Office\Word\Addins\OfficeAI.WordAddIn)) { exit 1 }
+      # 직접 선언한 Office 인터페이스가 공식 정의와 같은지 비교한다.
+      - name: Compare Office interfaces
+        shell: powershell
+        run: |
+          $ours = [Reflection.Assembly]::LoadFrom((Resolve-Path src\OfficeAI.Word\bin\Release\OfficeAI.Word.dll))
+          $vs = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Shared\Visual Studio Tools for Office\PIA"
+          $office = Get-ChildItem $vs -Recurse -Filter office.dll | Select-Object -First 1
+          $ext = Get-ChildItem "$env:ProgramFiles\Microsoft Visual Studio", "${env:ProgramFiles(x86)}\Microsoft Visual Studio", "$env:windir\assembly" -Recurse -Filter extensibility.dll -ErrorAction SilentlyContinue | Select-Object -First 1
+          function Shape($t) {
+            "$($t.GUID)"
+            foreach ($m in $t.GetMethods()) {
+              $id = $m.GetCustomAttributes([Runtime.InteropServices.DispIdAttribute], $false).Value
+              $ps = foreach ($p in $m.GetParameters()) { $a = $p.GetCustomAttributes([Runtime.InteropServices.MarshalAsAttribute], $false); "$($p.ParameterType.IsByRef)/$($a.Value)/$($a.SafeArraySubType)" }
+              "$id $($m.Name) $($ps -join ', ')"
+            }
+          }
+          $bad = 0
+          foreach ($x in @(@($office, 'Microsoft.Office.Core.IRibbonExtensibility'), @($office, 'Microsoft.Office.Core.ICustomTaskPaneConsumer'), @($ext, 'Extensibility.IDTExtensibility2'))) {
+            $theirs = [Reflection.Assembly]::LoadFrom($x[0].FullName).GetType($x[1], $true)
+            $a = (Shape $theirs) -join "`n"; $b = (Shape $ours.GetType('OfficeAI.WordAddIn.' + $x[1].Split('.')[-1], $true)) -join "`n"
+            "--- official $($x[1])"; $a
+            if ($a -ne $b) { "--- ours"; $b; $bad = 1 }
+          }
+          exit $bad
       - uses: actions/upload-artifact@v4
         if: always()
         with:
