@@ -29,9 +29,9 @@ namespace OfficeAI.Core
             Check = check;
         }
 
-        public string Name { get; private set; }
-        public string Request { get; private set; }
-        public ValueCheckMode Check { get; private set; }
+        public string Name { get; }
+        public string Request { get; }
+        public ValueCheckMode Check { get; }
 
         public static readonly EditAction Formal = new EditAction("보고서체",
             "간결한 보고서체로 바꾼다. 문장은 '~함', '~임', '~됨'처럼 끝내고 의미와 문장 순서를 유지한다.", ValueCheckMode.All);
@@ -42,8 +42,8 @@ namespace OfficeAI.Core
         public static readonly EditAction Translate = new EditAction("번역",
             "한국어는 영어로, 다른 언어는 한국어로 번역한다.", ValueCheckMode.Manual);
 
-        public static EditAction Custom(string request) { return new EditAction("직접 요청", request.Trim(), ValueCheckMode.All); }
+        public static EditAction Custom(string request) => new EditAction("직접 요청", request.Trim(), ValueCheckMode.All);
 
-        public IReadOnlyList<ChatMessage> Messages(string document) { return ChatMessage.ForEdit(Rules, Request, document); }
+        public IReadOnlyList<ChatMessage> Messages(string document) => ChatMessage.ForEdit(Rules, Request, document);
     }
 }

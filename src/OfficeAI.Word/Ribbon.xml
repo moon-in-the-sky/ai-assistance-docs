@@ -4,10 +4,10 @@
     <tabs>
       <tab id="officeaiTab" label="AI 도우미">
         <group id="officeaiEdit" label="선택한 글">
-          <button id="officeaiFormal" label="보고서체로 변환" screentip="선택한 글을 보고서체로 바꿉니다" onAction="OnFormal" />
-          <button id="officeaiProofread" label="맞춤법 교정" screentip="맞춤법과 띄어쓰기를 고칩니다" onAction="OnProofread" />
-          <button id="officeaiSummarize" label="요약" screentip="선택한 글을 줄입니다" onAction="OnSummarize" />
-          <button id="officeaiTranslate" label="번역" screentip="한국어는 영어로, 다른 언어는 한국어로 번역합니다" onAction="OnTranslate" />
+          <button id="officeaiFormal" label="보고서체로 변환" screentip="선택한 글을 보고서체로 바꿉니다" onAction="OnAction" />
+          <button id="officeaiProofread" label="맞춤법 교정" screentip="맞춤법과 띄어쓰기를 고칩니다" onAction="OnAction" />
+          <button id="officeaiSummarize" label="요약" screentip="선택한 글을 줄입니다" onAction="OnAction" />
+          <button id="officeaiTranslate" label="번역" screentip="한국어는 영어로, 다른 언어는 한국어로 번역합니다" onAction="OnAction" />
         </group>
         <group id="officeaiTools" label="도우미">
           <button id="officeaiPane" label="작업창 열기/닫기" screentip="직접 요청하거나 모델을 고릅니다" onAction="OnPane" />

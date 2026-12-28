@@ -28,7 +28,7 @@ namespace OfficeAI.UI
         /// <summary>
         /// 리본 단추에서 호출한다. 리본은 응답을 UI 스레드로 돌려보낼 정보 없이 호출되므로 WPF를 거쳐 시작한다.
         /// </summary>
-        public void Run(OfficeAI.Core.EditAction action) { Dispatcher.BeginInvoke(new Action(() => model.Run(action))); }
+        public void Run(OfficeAI.Core.EditAction action) => Dispatcher.BeginInvoke(new Action(() => model.Run(action)));
 
         void ShowTexts()
         {

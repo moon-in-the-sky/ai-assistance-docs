@@ -14,8 +14,8 @@ namespace OfficeAI.UI
     public sealed class TextPart
     {
         internal TextPart(string text, bool marked) { Text = text; Marked = marked; }
-        public string Text { get; private set; }
-        public bool Marked { get; private set; }
+        public string Text { get; }
+        public bool Marked { get; }
     }
 
     /// <summary>작업창의 상태와 동작. UI 스레드에서만 사용한다.</summary>
@@ -27,13 +27,9 @@ namespace OfficeAI.UI
             readonly Func<bool> can;
             internal Command(Action<object> run, Func<bool> can) { this.run = run; this.can = can; }
             public event EventHandler CanExecuteChanged;
-            public bool CanExecute(object parameter) { return can(); }
+            public bool CanExecute(object parameter) => can();
             public void Execute(object parameter) { if (can()) run(parameter); }
-            internal void Refresh()
-            {
-                var changed = CanExecuteChanged;
-                if (changed != null) changed(this, EventArgs.Empty);
-            }
+            internal void Refresh() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
         }
 
         const string ReadError = "선택한 내용을 읽지 못했습니다. 문서를 확인하고 다시 선택하세요.";
@@ -57,7 +53,6 @@ namespace OfficeAI.UI
             this.host = host;
             this.chat = chat;
             this.copy = copy;
-            CopyLabel = "복사";
             Profiles = profiles;
             profile = profiles[0];
             commands = new[]
@@ -80,14 +75,14 @@ namespace OfficeAI.UI
         /// <summary>제안을 보는 중에 새 안내가 생겼다. 안내는 맨 위에 나온다.</summary>
         public event EventHandler NoticeShown;
 
-        public ICommand RunCommand { get { return commands[0]; } }
-        public ICommand RunCustomCommand { get { return commands[1]; } }
-        public ICommand ReplaceCommand { get { return commands[2]; } }
-        public ICommand CopyCommand { get { return commands[3]; } }
-        public ICommand AgainCommand { get { return commands[4]; } }
-        public ICommand ResetCommand { get { return commands[5]; } }
+        public ICommand RunCommand => commands[0];
+        public ICommand RunCustomCommand => commands[1];
+        public ICommand ReplaceCommand => commands[2];
+        public ICommand CopyCommand => commands[3];
+        public ICommand AgainCommand => commands[4];
+        public ICommand ResetCommand => commands[5];
 
-        public IReadOnlyList<ModelProfile> Profiles { get; private set; }
+        public IReadOnlyList<ModelProfile> Profiles { get; }
 
         public ModelProfile SelectedProfile
         {
@@ -102,28 +97,23 @@ namespace OfficeAI.UI
         }
 
         public PaneStep Step { get; private set; }
-        public bool IsReady { get { return Step == PaneStep.Ready; } }
-        public bool IsWaiting { get { return Step == PaneStep.Waiting; } }
-        public bool IsReview { get { return Step == PaneStep.Review; } }
-        public bool IsDone { get { return Step == PaneStep.Done; } }
+        public bool IsReady => Step == PaneStep.Ready;
+        public bool IsWaiting => Step == PaneStep.Waiting;
+        public bool IsReview => Step == PaneStep.Review;
+        public bool IsDone => Step == PaneStep.Done;
 
-        public string Scope { get { return selection == null ? "선택한 내용이 없습니다" : selection.Description; } }
-        public string ScopeNote
-        {
-            get
-            {
-                return selection == null ? "문서에서 고칠 문단을 선택하세요."
+        public string Scope => selection == null ? "선택한 내용이 없습니다" : selection.Description;
+        public string ScopeNote =>
+            selection == null ? "문서에서 고칠 문단을 선택하세요."
             : !HasTarget ? selection.BlockedReason
             : !IsReady ? "이 내용만 사내 AI로 보냈습니다."
             : selection.BlockedReason != null ? "이 내용만 사내 AI로 보냅니다. 결과는 복사만 할 수 있습니다."
             : "이 내용만 사내 AI로 보냅니다.";
-            }
-        }
-        bool HasTarget { get { return selection != null && selection.Target != null; } }
+        bool HasTarget => selection?.Target != null;
 
         /// <summary>실패나 중단 안내. 없으면 null</summary>
         public string Notice { get; private set; }
-        public bool HasNotice { get { return Notice != null; } }
+        public bool HasNotice => Notice != null;
 
         public string CustomRequest
         {
@@ -131,17 +121,17 @@ namespace OfficeAI.UI
             set { customRequest = value ?? ""; Changed(); }
         }
 
-        public string WaitingTitle { get { return action == null ? "" : action.Name + " 작업 중입니다"; } }
-        public string ProposalTitle { get { return action == null ? "" : "제안: " + action.Name; } }
+        public string WaitingTitle => action == null ? "" : action.Name + " 작업 중입니다";
+        public string ProposalTitle => action == null ? "" : "제안: " + action.Name;
         public string Proposal { get; private set; }
-        public IReadOnlyList<TextPart> OriginalParts { get { return Mark(HasTarget ? selection.Target.Content : null, check != null && action.Check == ValueCheckMode.All ? check.MissingSpans : null); } }
-        public IReadOnlyList<TextPart> ProposalParts { get { return Mark(Proposal, check == null ? null : check.AddedSpans); } }
+        public IReadOnlyList<TextPart> OriginalParts => Mark(selection?.Target?.Content, action?.Check == ValueCheckMode.All ? check?.MissingSpans : null);
+        public IReadOnlyList<TextPart> ProposalParts => Mark(Proposal, check?.AddedSpans);
 
         public bool HasWarning { get; private set; }
         /// <summary>경고를 확인해야 교체할 수 있는 상태. 교체를 시도한 뒤에는 더 확인할 것이 없다.</summary>
-        public bool NeedsConfirm { get { return IsReview && HasWarning && !used; } }
+        public bool NeedsConfirm => IsReview && HasWarning && !used;
         public string WarningDetail { get; private set; }
-        public bool HasCheckNote { get { return IsReview && !HasWarning; } }
+        public bool HasCheckNote => IsReview && !HasWarning;
         public string CheckNote { get; private set; }
 
         public bool Confirmed
@@ -150,10 +140,10 @@ namespace OfficeAI.UI
             set { confirmed = value; Changed(); }
         }
 
-        public bool HasBlockedReason { get { return IsReview && BlockedReason != null; } }
-        public string BlockedReason { get { return selection == null ? null : selection.BlockedReason; } }
-        public bool CanReplace { get { return IsReview && !used && BlockedReason == null && (!HasWarning || confirmed); } }
-        public string CopyLabel { get; private set; }
+        public bool HasBlockedReason => IsReview && selection?.BlockedReason != null;
+        public string BlockedReason => selection?.BlockedReason;
+        public bool CanReplace => IsReview && !used && selection?.BlockedReason == null && (!HasWarning || confirmed);
+        public string CopyLabel { get; private set; } = "복사";
 
         /// <summary>리본에서도 호출한다. 진행 중인 요청이 있으면 취소하고 지금 선택한 내용으로 새로 시작한다.</summary>
         public void Run(EditAction next)
@@ -161,7 +151,7 @@ namespace OfficeAI.UI
             if (closed) return;
             if (!ReadSelection() || !HasTarget)
             {
-                Reset(BlockedReason ?? "문서에서 고칠 문단을 먼저 선택하세요.");
+                Reset(selection?.BlockedReason ?? "문서에서 고칠 문단을 먼저 선택하세요.");
                 return;
             }
             action = next;
@@ -220,7 +210,7 @@ namespace OfficeAI.UI
             {
                 Notice = "문서를 바꾸는 중 오류가 났습니다. 일부만 바뀌었을 수 있으니 문서를 확인하세요. 자동으로 다시 시도하지 않습니다.";
                 Changed();
-                Raise(NoticeShown);
+                NoticeShown?.Invoke(this, EventArgs.Empty);
                 return;
             }
             if (result == ApplyResult.Applied)
@@ -230,7 +220,7 @@ namespace OfficeAI.UI
             }
             Notice = "요청한 뒤 문서가 달라져 바꾸지 않았습니다. 제안을 복사하거나, 취소한 뒤 다시 선택해 요청하세요.";
             Changed();
-            Raise(NoticeShown);
+            NoticeShown?.Invoke(this, EventArgs.Empty);
         }
 
         void Copy()
@@ -240,7 +230,7 @@ namespace OfficeAI.UI
             Changed();
         }
 
-        void Reset() { Reset(null); }
+        void Reset() => Reset(null);
 
         void Reset(string notice)
         {
@@ -297,27 +287,21 @@ namespace OfficeAI.UI
 
         void MoveTo(PaneStep step)
         {
-            Raise(StepChanging);
+            StepChanging?.Invoke(this, EventArgs.Empty);
             Step = step;
             Changed();
-        }
-
-        void Raise(EventHandler handler)
-        {
-            if (handler != null) handler(this, EventArgs.Empty);
         }
 
         // 속성이 서로 얽혀 있어 하나씩 알리지 않고 전체를 새로 읽게 한다.
         void Changed()
         {
-            var changed = PropertyChanged;
-            if (changed != null) changed(this, new PropertyChangedEventArgs(null));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
             foreach (var command in commands) command.Refresh();
         }
 
         static string Explain(ChatResult result)
         {
-            switch (result == null ? ChatStatus.Cancelled : result.Status)
+            switch (result?.Status)
             {
                 case ChatStatus.TimedOut: return "사내 AI가 제시간에 답하지 않았습니다. 잠시 뒤 다시 요청하세요.";
                 case ChatStatus.KeyMissing: return "API 키가 없거나 형식이 잘못됐습니다. ‘API 키’에서 등록하세요.";

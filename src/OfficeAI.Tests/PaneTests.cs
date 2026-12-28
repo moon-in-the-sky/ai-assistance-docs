@@ -16,15 +16,15 @@ static partial class Program
         internal bool Empty, ReadFails, WriteFails;
         internal string Blocked, Unsupported;
         public event EventHandler SelectionChanged;
-        internal void Select() { if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty); }
-        internal bool Watched { get { return SelectionChanged != null; } }
+        internal void Select() => SelectionChanged?.Invoke(this, EventArgs.Empty);
+        internal bool Watched => SelectionChanged != null;
         public DocumentSelection ReadSelection()
         {
             if (ReadFails) throw new InvalidOperationException();
             if (Unsupported != null) return DocumentSelection.Unsupported(Unsupported);
             return Empty ? null : new DocumentSelection(Target(content: Text), "선택한 문단 1개", Blocked);
         }
-        public EditTarget ReadCurrent(EditTarget target) { return Target(content: Text); }
+        public EditTarget ReadCurrent(EditTarget target) => Target(content: Text);
         public void Replace(EditTarget target, string text)
         {
             Writes++;
@@ -47,14 +47,12 @@ static partial class Program
             Waiting.Add(new TaskCompletionSource<ChatResult>());
             return Waiting.Last().Task;
         }
-        internal void Reply(int index, string text) { Waiting[index].SetResult(new ChatResult(ChatStatus.Success, 200, text)); }
-        internal void Fail(int index, ChatStatus status, int code = 0) { Waiting[index].SetResult(new ChatResult(status, code)); }
+        internal void Reply(int index, string text) => Waiting[index].SetResult(new ChatResult(ChatStatus.Success, 200, text));
+        internal void Fail(int index, ChatStatus status, int code = 0) => Waiting[index].SetResult(new ChatResult(status, code));
     }
 
-    static PaneViewModel Pane(Doc doc, Chat chat, Action<string> copy = null)
-    {
-        return new PaneViewModel(doc, chat, Settings.Load(RepoFile("examples/settings.example.json")).Profiles, copy ?? (_ => { }));
-    }
+    static PaneViewModel Pane(Doc doc, Chat chat, Action<string> copy = null) =>
+        new PaneViewModel(doc, chat, Settings.Load(RepoFile("examples/settings.example.json")).Profiles, copy ?? (_ => { }));
 
     static void PaneReplace()
     {

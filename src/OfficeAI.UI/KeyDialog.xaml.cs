@@ -23,7 +23,7 @@ namespace OfficeAI.UI
             Servers.SelectedIndex = 0;
         }
 
-        string KeyName { get { return profiles[Servers.SelectedIndex].KeyName; } }
+        string KeyName => profiles[Servers.SelectedIndex].KeyName;
 
         void OnServerChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -49,7 +49,7 @@ namespace OfficeAI.UI
             if (Try(() => vault.Delete(KeyName))) Close();
         }
 
-        void OnCancel(object sender, RoutedEventArgs e) { Close(); }
+        void OnCancel(object sender, RoutedEventArgs e) => Close();
 
         bool Try(Action action)
         {

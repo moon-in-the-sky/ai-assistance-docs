@@ -67,10 +67,8 @@ static partial class Program
     }
 
     static void Check(bool ok, string detail = "") { if (!ok) throw new Exception("조건 불일치 " + detail); }
-    static void Equal<T>(T expected, T actual, string detail = "")
-    {
+    static void Equal<T>(T expected, T actual, string detail = "") =>
         Check(EqualityComparer<T>.Default.Equals(expected, actual), detail + ": 기대 " + expected + ", 실제 " + actual);
-    }
 
     // ---- 도구 ----
 
@@ -78,7 +76,7 @@ static partial class Program
     {
         readonly string key;
         internal Keys(string key) { this.key = key; }
-        public string Read(string name) { return name == "OfficeAI:ai.example.invalid" ? key : null; }
+        public string Read(string name) => name == "OfficeAI:ai.example.invalid" ? key : null;
     }
 
     sealed class Server : HttpMessageHandler
@@ -98,23 +96,15 @@ static partial class Program
         }
     }
 
-    static Server Returns(int code, string body)
-    {
-        return new Server(_ => Task.FromResult(
+    static Server Returns(int code, string body) => new Server(_ => Task.FromResult(
         new HttpResponseMessage((HttpStatusCode)code) { Content = new StringContent(body, Encoding.UTF8, "application/json") }));
-    }
 
-    static string Json(string text)
-    {
-        return "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + text + "\"},\"finish_reason\":\"stop\"}]}";
-    }
+    static string Json(string text) => "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + text + "\"},\"finish_reason\":\"stop\"}]}";
 
-    static string Config(string url = "https://ai.example.invalid/v1", string extra = "")
-    {
-        return "{\"approved_hosts\":[\"ai.example.invalid\"]," + extra + "\"profiles\":[{\"name\":\"기본\",\"base_url\":\"" + url + "\",\"model\":\"sample\"}]}";
-    }
+    static string Config(string url = "https://ai.example.invalid/v1", string extra = "") =>
+        "{\"approved_hosts\":[\"ai.example.invalid\"]," + extra + "\"profiles\":[{\"name\":\"기본\",\"base_url\":\"" + url + "\",\"model\":\"sample\"}]}";
 
-    static ModelProfile Profile { get { return Settings.Parse(Config()).Profiles[0]; } }
+    static ModelProfile Profile => Settings.Parse(Config()).Profiles[0];
 
     static ChatResult Send(Server server, string key = Key, CancellationToken cancel = default(CancellationToken), int timeoutMs = 10000)
     {
@@ -122,10 +112,8 @@ static partial class Program
             return client.SendAsync(Profile, ChatMessage.ForEdit("규칙", "보고서체로", Original), cancel).GetAwaiter().GetResult();
     }
 
-    static EditTarget Target(string document = "d1", string window = "w1", string location = "10-60", string content = Original)
-    {
-        return new EditTarget(document, window, location, content);
-    }
+    static EditTarget Target(string document = "d1", string window = "w1", string location = "10-60", string content = Original) =>
+        new EditTarget(document, window, location, content);
 
     // ---- 설정 ----
 
@@ -186,7 +174,7 @@ static partial class Program
         Equal(ChatStatus.ConnectionFailed, Send(new Server(_ => { throw new HttpRequestException("x"); })).Status);
     }
 
-    static void TooLarge() { Equal(ChatStatus.ConnectionFailed, Send(Returns(200, Json(new string('a', 1100000)))).Status); }
+    static void TooLarge() => Equal(ChatStatus.ConnectionFailed, Send(Returns(200, Json(new string('a', 1100000)))).Status);
 
     static void BadKey()
     {
@@ -198,7 +186,7 @@ static partial class Program
         }
     }
 
-    static Server Hangs() { return new Server(async cancel => { await Task.Delay(Timeout.Infinite, cancel); return null; }); }
+    static Server Hangs() => new Server(async cancel => { await Task.Delay(Timeout.Infinite, cancel); return null; });
 
     static void CancelAndTimeout()
     {

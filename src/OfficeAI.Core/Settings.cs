@@ -17,12 +17,12 @@ namespace OfficeAI.Core
             Endpoint = new Uri(baseUrl.AbsoluteUri.TrimEnd('/') + "/chat/completions");
         }
 
-        public string Name { get; private set; }
-        public string Model { get; private set; }
-        public Uri Endpoint { get; private set; }
+        public string Name { get; }
+        public string Model { get; }
+        public Uri Endpoint { get; }
 
         /// <summary>키를 서버 주소별로 보관한다. 설정의 주소가 바뀌면 이전 키를 새 서버로 보내지 않는다.</summary>
-        public string KeyName { get { return "OfficeAI:" + Endpoint.Authority; } }
+        public string KeyName => "OfficeAI:" + Endpoint.Authority;
     }
 
     public sealed class SettingsException : Exception
@@ -55,10 +55,10 @@ namespace OfficeAI.Core
             Timeout = timeout;
         }
 
-        public IReadOnlyList<ModelProfile> Profiles { get; private set; }
-        public TimeSpan Timeout { get; private set; }
+        public IReadOnlyList<ModelProfile> Profiles { get; }
+        public TimeSpan Timeout { get; }
 
-        public static Settings Load(string path) { return Parse(File.ReadAllText(path, Encoding.UTF8)); }
+        public static Settings Load(string path) => Parse(File.ReadAllText(path, Encoding.UTF8));
 
         public static Settings Parse(string json)
         {

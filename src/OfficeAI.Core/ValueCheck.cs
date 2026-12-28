@@ -7,11 +7,11 @@ using System.Text.RegularExpressions;
 
 namespace OfficeAI.Core
 {
-    public sealed class TextSpan
+    public struct TextSpan
     {
         public TextSpan(int start, int length) { Start = start; Length = length; }
-        public int Start { get; private set; }
-        public int Length { get; private set; }
+        public int Start { get; }
+        public int Length { get; }
     }
 
     /// <summary>
@@ -57,16 +57,16 @@ namespace OfficeAI.Core
         }
 
         /// <summary>원문에 있으나 제안에서 빠지거나 달라진 값</summary>
-        public IReadOnlyList<string> Missing { get; private set; }
+        public IReadOnlyList<string> Missing { get; }
         /// <summary>원문에 없으나 제안에 새로 생긴 값</summary>
-        public IReadOnlyList<string> Added { get; private set; }
+        public IReadOnlyList<string> Added { get; }
         /// <summary>원문에서 Missing 값이 있는 자리. 같은 값이 여러 번 나오면 모두 담는다.</summary>
-        public IReadOnlyList<TextSpan> MissingSpans { get; private set; }
+        public IReadOnlyList<TextSpan> MissingSpans { get; }
         /// <summary>제안에서 Added 값이 있는 자리. 같은 값이 여러 번 나오면 모두 담는다.</summary>
-        public IReadOnlyList<TextSpan> AddedSpans { get; private set; }
-        public bool HasChanges { get { return Missing.Count > 0 || Added.Count > 0; } }
+        public IReadOnlyList<TextSpan> AddedSpans { get; }
+        public bool HasChanges => Missing.Count > 0 || Added.Count > 0;
 
-        public static ValueCheck Compare(string original, string proposal) { return new ValueCheck(Extract(original), Extract(proposal)); }
+        public static ValueCheck Compare(string original, string proposal) => new ValueCheck(Extract(original), Extract(proposal));
 
         sealed class Value
         {
@@ -129,7 +129,7 @@ namespace OfficeAI.Core
             return (m.Groups["sign"].Success ? "-" : "") + m.Groups["n"].Value.Replace(",", "") + m.Groups["scale"].Value + unit + m.Groups["per"].Value;
         }
 
-        static int Number(Match m, string group) { return int.Parse(m.Groups[group].Value, CultureInfo.InvariantCulture); }
+        static int Number(Match m, string group) => int.Parse(m.Groups[group].Value, CultureInfo.InvariantCulture);
 
         static List<Value> Subtract(List<Value> from, List<Value> other)
         {
@@ -144,7 +144,7 @@ namespace OfficeAI.Core
             return result;
         }
 
-        static IReadOnlyList<string> Texts(List<Value> values) { return values.Select(v => v.Text).ToList().AsReadOnly(); }
+        static IReadOnlyList<string> Texts(List<Value> values) => values.Select(v => v.Text).ToList().AsReadOnly();
 
         static IReadOnlyList<TextSpan> Spans(List<Value> all, List<Value> changed)
         {

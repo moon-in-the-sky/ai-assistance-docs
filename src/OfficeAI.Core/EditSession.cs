@@ -18,16 +18,13 @@ namespace OfficeAI.Core
             Content = content;
         }
 
-        public string Document { get; private set; }
-        public string Window { get; private set; }
-        public string Location { get; private set; }
-        public string Content { get; private set; }
+        public string Document { get; }
+        public string Window { get; }
+        public string Location { get; }
+        public string Content { get; }
 
-        internal bool Matches(EditTarget other)
-        {
-            return other != null && Document == other.Document &&
+        internal bool Matches(EditTarget other) => other != null && Document == other.Document &&
             Window == other.Window && Location == other.Location && Content == other.Content;
-        }
     }
 
     /// <summary>요청 하나의 표식. 새 요청을 시작하거나 취소하면 Cancel이 취소된다.</summary>
@@ -36,8 +33,8 @@ namespace OfficeAI.Core
         internal readonly CancellationTokenSource Source = new CancellationTokenSource();
         internal EditRequest(EditTarget target) { Target = target; Cancel = Source.Token; }
 
-        public EditTarget Target { get; private set; }
-        public CancellationToken Cancel { get; private set; }
+        public EditTarget Target { get; }
+        public CancellationToken Cancel { get; }
     }
 
     public enum ApplyResult
@@ -61,13 +58,13 @@ namespace OfficeAI.Core
 
         public EditRequest Begin(EditTarget target)
         {
-            if (target == null) throw new ArgumentNullException("target");
+            if (target == null) throw new ArgumentNullException(nameof(target));
             var next = new EditRequest(target);
             Replace(next);
             return next;
         }
 
-        public void Cancel() { Replace(null); }
+        public void Cancel() => Replace(null);
 
         void Replace(EditRequest next)
         {
@@ -79,7 +76,7 @@ namespace OfficeAI.Core
                 proposal = default(T);
                 ready = warned = false;
             }
-            if (old != null) old.Source.Cancel();
+            old?.Source.Cancel();
         }
 
         /// <summary>응답을 제안으로 등록한다. 이미 취소되거나 대체된 요청의 늦은 응답이면 버리고 false를 돌려준다.</summary>

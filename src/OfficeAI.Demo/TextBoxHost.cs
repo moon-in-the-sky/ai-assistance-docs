@@ -13,11 +13,7 @@ namespace OfficeAI.Demo
         internal TextBoxHost(TextBox box)
         {
             this.box = box;
-            box.SelectionChanged += (s, e) =>
-            {
-                var changed = SelectionChanged;
-                if (changed != null) changed(this, EventArgs.Empty);
-            };
+            box.SelectionChanged += (s, e) => SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
 
         public event EventHandler SelectionChanged;
@@ -44,7 +40,7 @@ namespace OfficeAI.Demo
             box.SelectedText = text;
         }
 
-        EditTarget Target(int start, int length) { return new EditTarget("sample", "main", start + "+" + length, box.Text.Substring(start, length)); }
+        EditTarget Target(int start, int length) => new EditTarget("sample", "main", start + "+" + length, box.Text.Substring(start, length));
 
         static void Range(EditTarget target, out int start, out int length)
         {
