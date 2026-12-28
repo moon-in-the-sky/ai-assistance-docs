@@ -1,0 +1,24 @@
+<Window x:Class="OfficeAI.UI.KeyDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="API 키" Width="440" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FocusManager.FocusedElement="{Binding ElementName=KeyBox}"
+        FontFamily="Malgun Gothic" FontSize="14" Foreground="#1A1D23" Background="White" UseLayoutRounding="True">
+  <Window.Resources>
+    <ResourceDictionary Source="/OfficeAI.UI;component/Theme.xaml" />
+  </Window.Resources>
+  <StackPanel Margin="16">
+    <Label Content="사내 AI 서버" Target="{Binding ElementName=Servers}" FontWeight="SemiBold" Padding="0" Margin="0,0,0,4" />
+    <ComboBox x:Name="Servers" MinHeight="36" VerticalContentAlignment="Center" SelectionChanged="OnServerChanged" />
+    <Label Content="API 키" Target="{Binding ElementName=KeyBox}" FontWeight="SemiBold" Padding="0" Margin="0,16,0,4" />
+    <PasswordBox x:Name="KeyBox" MinHeight="36" Padding="8,0" VerticalContentAlignment="Center" BorderBrush="{StaticResource Control}" />
+    <TextBlock x:Name="ErrorText" Foreground="{StaticResource Warn}" Margin="0,4,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+    <TextBlock x:Name="StateText" Foreground="{StaticResource Sub}" Margin="0,8,0,0" />
+    <TextBlock Text="키는 이 PC의 Windows 자격 증명 관리자에 보관합니다." Foreground="{StaticResource Sub}" />
+    <DockPanel Margin="0,16,0,0" LastChildFill="False">
+      <Button x:Name="DeleteButton" Content="저장된 키 삭제" Click="OnDelete" />
+      <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="88" Margin="8,0,0,0" Content="저장" IsDefault="True" Click="OnSave" />
+      <Button DockPanel.Dock="Right" MinWidth="88" Content="취소" IsCancel="True" Click="OnCancel" />
+    </DockPanel>
+  </StackPanel>
+</Window>

@@ -11,8 +11,15 @@ namespace OfficeAI.Core
         string Read(string name);
     }
 
+    /// <summary>키 등록 화면에서 쓰는 저장소</summary>
+    public interface IKeyVault : IKeyStore
+    {
+        void Write(string name, string key);
+        void Delete(string name);
+    }
+
     /// <summary>개인 키를 현재 Windows 사용자의 자격 증명 관리자에 보관한다.</summary>
-    public sealed class WindowsKeyStore : IKeyStore
+    public sealed class WindowsKeyStore : IKeyVault
     {
         const int Generic = 1, LocalMachine = 2, NotFound = 1168, MaxBytes = 2560;
 

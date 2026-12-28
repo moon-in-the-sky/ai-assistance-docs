@@ -11,6 +11,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OfficeAI.Tests", "OfficeAI.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Probe", "..\tools\phase0\Probe.csproj", "{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C05}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OfficeAI.Word", "OfficeAI.Word\OfficeAI.Word.csproj", "{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C06}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OfficeAI.WordTests", "OfficeAI.WordTests\OfficeAI.WordTests.csproj", "{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C07}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -37,5 +41,13 @@ Global
 		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C05}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C05}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C05}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C06}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C06}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C06}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C06}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C07}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C07}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C07}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D1B0C52-3A0E-4B0F-9C55-1E6B0A6D1C07}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

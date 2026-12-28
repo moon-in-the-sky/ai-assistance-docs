@@ -57,8 +57,8 @@ namespace OfficeAI.UI
             profile = profiles[0];
             commands = new[]
             {
-                new Command(a => Run((EditAction)a), () => selection != null),
-                new Command(_ => Run(EditAction.Custom(customRequest)), () => selection != null && !string.IsNullOrWhiteSpace(customRequest)),
+                new Command(a => Run((EditAction)a), () => HasTarget),
+                new Command(_ => Run(EditAction.Custom(customRequest)), () => HasTarget && !string.IsNullOrWhiteSpace(customRequest)),
                 new Command(_ => Replace(), () => CanReplace),
                 new Command(_ => Copy(), () => Step == PaneStep.Review),
                 new Command(_ => Start(), () => Step == PaneStep.Review && !used),
@@ -103,7 +103,13 @@ namespace OfficeAI.UI
         public bool IsDone => Step == PaneStep.Done;
 
         public string Scope => selection == null ? "선택한 내용이 없습니다" : selection.Description;
-        public string ScopeNote => selection == null ? "문서에서 고칠 문단을 선택하세요." : IsReady ? "이 내용만 사내 AI로 보냅니다." : "이 내용만 사내 AI로 보냈습니다.";
+        public string ScopeNote =>
+            selection == null ? "문서에서 고칠 문단을 선택하세요."
+            : !HasTarget ? selection.BlockedReason
+            : !IsReady ? "이 내용만 사내 AI로 보냈습니다."
+            : selection.BlockedReason != null ? "이 내용만 사내 AI로 보냅니다. 결과는 복사만 할 수 있습니다."
+            : "이 내용만 사내 AI로 보냅니다.";
+        bool HasTarget => selection?.Target != null;
 
         /// <summary>실패나 중단 안내. 없으면 null</summary>
         public string Notice { get; private set; }
@@ -118,7 +124,7 @@ namespace OfficeAI.UI
         public string WaitingTitle => action == null ? "" : action.Name + " 작업 중입니다";
         public string ProposalTitle => action == null ? "" : "제안: " + action.Name;
         public string Proposal { get; private set; }
-        public IReadOnlyList<TextPart> OriginalParts => Mark(selection?.Target.Content, action?.Check == ValueCheckMode.All ? check?.MissingSpans : null);
+        public IReadOnlyList<TextPart> OriginalParts => Mark(selection?.Target?.Content, action?.Check == ValueCheckMode.All ? check?.MissingSpans : null);
         public IReadOnlyList<TextPart> ProposalParts => Mark(Proposal, check?.AddedSpans);
 
         public bool HasWarning { get; private set; }
@@ -143,9 +149,9 @@ namespace OfficeAI.UI
         public void Run(EditAction next)
         {
             if (closed) return;
-            if (!ReadSelection() || selection == null)
+            if (!ReadSelection() || !HasTarget)
             {
-                Reset("문서에서 고칠 문단을 먼저 선택하세요.");
+                Reset(selection?.BlockedReason ?? "문서에서 고칠 문단을 먼저 선택하세요.");
                 return;
             }
             action = next;
@@ -298,7 +304,7 @@ namespace OfficeAI.UI
             switch (result?.Status)
             {
                 case ChatStatus.TimedOut: return "사내 AI가 제시간에 답하지 않았습니다. 잠시 뒤 다시 요청하세요.";
-                case ChatStatus.KeyMissing: return "API 키가 없거나 형식이 잘못됐습니다. 키를 다시 등록하세요.";
+                case ChatStatus.KeyMissing: return "API 키가 없거나 형식이 잘못됐습니다. ‘API 키’에서 등록하세요.";
                 case ChatStatus.Unauthorized: return "사내 AI가 API 키를 받아들이지 않았습니다. 키가 만료됐는지 확인하세요.";
                 case ChatStatus.HttpError: return "사내 AI에서 오류가 났습니다(HTTP " + result.HttpCode + "). 계속되면 관리자에게 이 번호를 알려 주세요.";
                 case ChatStatus.ConnectionFailed: return "사내 AI에 연결하지 못했습니다. 사내망 연결을 확인하세요.";

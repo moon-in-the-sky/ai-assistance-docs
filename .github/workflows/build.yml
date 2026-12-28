@@ -17,6 +17,12 @@ jobs:
         run: |
           $found = git ls-files | Where-Object { $_ -match '\.(exe|dll|com|msi|bat|cmd|ps1|vbs|js|jar|pfx|snk|nupkg|vsix|zip)(\.|$)' }
           if ($found) { $found; exit 1 }
+      # Word 추가 기능은 서명이 있어야 빌드된다. 여기서만 쓰는 임시 인증서를 만든다.
+      - name: Temporary certificate
+        shell: pwsh
+        run: |
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=OfficeAI CI' -CertStoreLocation Cert:\CurrentUser\My
+          "<Project xmlns=`"http://schemas.microsoft.com/developer/msbuild/2003`"><PropertyGroup><SignManifests>true</SignManifests><ManifestCertificateThumbprint>$($c.Thumbprint)</ManifestCertificateThumbprint></PropertyGroup></Project>" | Set-Content src\OfficeAI.Word\OfficeAI.Word.csproj.user
       - name: Build
         shell: pwsh
         run: |
@@ -27,7 +33,11 @@ jobs:
         shell: pwsh
         run: |
           src\OfficeAI.Tests\bin\Release\OfficeAI.Tests.exe screens
-          exit $LASTEXITCODE
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          src\OfficeAI.WordTests\bin\Release\OfficeAI.WordTests.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem src\OfficeAI.Word\bin\Release | ForEach-Object Name
+          if (!(Test-Path src\OfficeAI.Word\bin\Release\OfficeAI.Word.vsto)) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
